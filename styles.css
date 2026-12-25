@@ -34,6 +34,7 @@ dialog { margin: 0; border: 0; padding: 0; max-width: none; max-height: none; co
 /* the picture behind everything, and the page on top of it */
 #scene { position: fixed; left: 0; bottom: 0; }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+body:not([data-screen]) #app { visibility: hidden; } /* until the pictures have loaded */
 .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; }
 
 /* words only for screen readers */
@@ -155,10 +156,10 @@ body:not([data-screen="home"]) #testing { display: none; }
 .veil:not([open]) { display: none; }
 .veil::backdrop { background: none; }
 
-/* the two halves of the capsule fly apart, then the note pops up */
+/* the two halves of the capsule fly apart, then the note pops up. game.js takes them away after 0.7s */
 .veil > canvas { position: absolute; left: 50%; top: 50%; width: 132px; height: 72px; margin-left: -66px; pointer-events: none; }
-.veil .up { margin-top: -72px; animation: up 0.55s 0.25s steps(9) forwards; }
-.veil .down { animation: down 0.55s 0.25s steps(9) forwards; }
+.veil .up { margin-top: -72px; animation: up 0.45s 0.25s steps(9) forwards; }
+.veil .down { animation: down 0.45s 0.25s steps(9) forwards; }
 .note { width: 100%; animation: pop 0.35s 0.45s steps(6) backwards; }
 .veil.still .note { animation-delay: 0s; } /* no capsule to wait for when it opens from the dictionary */
 

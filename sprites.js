@@ -9,7 +9,8 @@ function grid(w, h, draw) {
   // box with one-pixel cut corners and an ink outline
   const box = (x, y, w, h, col, line = INK) => { r(x + 1, y, w - 2, h, line); r(x, y + 1, w, h - 2, line); r(x + 1, y + 1, w - 2, h - 2, col); };
   const map = (x, y, rows, pal) => rows.forEach((row, j) => [...row].forEach((ch, i) => pal[ch] && r(x + i, y + j, 1, 1, pal[ch])));
-  draw({ r, box, map, g });
+  const img = (c, x, y) => g.drawImage(c, x, y);
+  draw({ r, box, map, img, g });
   return c;
 }
 
@@ -63,8 +64,8 @@ const halfCapsule = (t, bottom) => grid(11, 6, p => p.g.drawImage(capsule(t), 0,
 //   reels   three { strip: [names], pos: pixels scrolled }
 //   lever   0 up to 1 pulled
 //   lit     which lights are on: a tick count, or "win"
-//   balls   capsules in the dome, drop: { tier, y } in the tray
-const MACHINE_W = 74, BODY_H = 47, PITCH = 15;
+//   balls   capsules in the dome, drop: { tier, y } in the tray, or { art, y } once it is open
+const BODY_H = 47, PITCH = 15;
 const machineTop = dome => dome ? dome + 4 : 14;
 function drawMachine(g, x0, y0, c, s) {
   const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x0 + x, y0 + y, w, h); };
@@ -106,7 +107,10 @@ function drawMachine(g, x0, y0, c, s) {
     clip(0, y, 60, base, () => {
       box(0, y, 60, 24, c.a); r(2, y + 1, 56, 1, c.l); r(1, y + 20, 58, 3, c.d); r(56, y + 2, 3, 18, c.d);
       box(17, y + 4, 26, 15, '#3a1c30'); r(18, y + 5, 24, 2, '#200d1a');
-      if (s.drop) clip(18, y + 5, 24, 13, () => g.drawImage(capsule(s.drop.tier), x0 + 25, y0 + y + Math.round(s.drop.y)));
+      if (s.drop) clip(18, y + 5, 24, 13, () => {
+        const c = s.drop.art || capsule(s.drop.tier);
+        g.drawImage(c, x0 + 30 - (c.width >> 1), y0 + y + Math.round(s.drop.y));
+      });
       r(15, y + 18, 30, 3, INK); r(16, y + 19, 28, 1, gold);
       [5, 10].forEach((x, i) => { r(x, y + 8, 4, 4, INK); r(x + 1, y + 9, 2, 2, blink === i ? '#7bdc72' : '#ffcb2e'); });
       [47, 51].forEach(x => r(x, y + 7, 2, 8, INK));

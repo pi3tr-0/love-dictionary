@@ -44,10 +44,7 @@
   const HOLDERS = MACHINES.filter((m) => m.rows.length);
   const everything = () => HOLDERS.flatMap((m) => m.live);
   for (const m of MACHINES) {
-    if (!HOLDERS.includes(m)) {
-      Object.defineProperty(m, 'live', { get: everything });
-      continue;
-    }
+    if (!HOLDERS.includes(m)) { Object.defineProperty(m, 'live', { get: everything }); continue; }
     const rows = [...m.rows.filter((n) => !n[3]), ...m.rows.filter((n) => n[3] === X)];
     const all = rows.map(([id, tier, text, x], i) => ({ id, tier, text, x: !!x, no: i + 1, m }));
     Object.defineProperty(m, 'live', { get: () => all.filter((n) => !n.x || saved.x) });
@@ -67,11 +64,7 @@
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && Array.isArray(s.got)) saved = { ...saved, ...s };
   } catch {}
-  const save = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(saved));
-    } catch {}
-  };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
   const got = (n) => saved.got.includes(n.id);
   const faved = (n) => saved.favs.includes(n.id);
   function setFav(n, on) {
@@ -82,20 +75,15 @@
     sync();
   }
 
-  let syncing = false,
-    resync = false;
+  let syncing = false, resync = false;
   async function sync() {
     if (!ONLINE) return;
-    if (syncing) {
-      resync = true;
-      return;
-    }
+    if (syncing) { resync = true; return; }
     syncing = true;
     try {
       do {
         resync = false;
-        const sending = [...saved.unsent],
-          hearts = { ...saved.unsentFavs };
+        const sending = [...saved.unsent], hearts = { ...saved.unsentFavs };
         const news = sending.length || Object.keys(hearts).length;
         const res = await fetch('found', news ? { method: 'POST', body: JSON.stringify({ found: sending, favs: hearts }) } : {});
         if (!res.ok) throw new Error(res.status);
@@ -103,27 +91,17 @@
         saved.unsent = saved.unsent.filter((id) => !sending.includes(id));
         saved.got = [...new Set([...list, ...saved.unsent])];
         for (const id in hearts) if (saved.unsentFavs[id] === hearts[id]) delete saved.unsentFavs[id];
-        const changed = saved.unsentFavs,
-          on = Object.keys(changed)
-            .filter((id) => changed[id])
-            .map(Number);
+        const changed = saved.unsentFavs, on = Object.keys(changed).filter((id) => changed[id]).map(Number);
         saved.favs = [...new Set([...favs.filter((id) => !(id in changed)), ...on])];
         save();
         if ($('book').open) drawBook();
-        if ($('testing').hidden !== (who !== 'test')) {
-          $('testing').hidden = who !== 'test';
-          layout();
-        }
+        if ($('testing').hidden !== (who !== 'test')) { $('testing').hidden = who !== 'test'; layout(); }
       } while (resync);
-    } catch {
-      /* offline: the notes stay in unsent and go out next time */
-    }
+    } catch { /* offline: the notes stay in unsent and go out next time */ }
     syncing = false;
   }
   addEventListener('online', sync);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) sync();
-  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   $('wipe').addEventListener('click', async () => {
     const res = await fetch('found', { method: 'DELETE' }).catch(() => null);
     if (res?.ok) {
@@ -144,8 +122,7 @@
     const size = (t) => m.live.filter((n) => n.tier === t).length;
     let x = Math.random() * tiers.reduce((s, t) => s + size(t), 0);
     const tier = tiers.find((t) => (x -= size(t)) < 0) || tiers[0];
-    const list = m.live.filter((n) => n.tier === tier),
-      fresh = list.filter((n) => !got(n));
+    const list = m.live.filter((n) => n.tier === tier), fresh = list.filter((n) => !got(n));
     return pick(fresh.length ? fresh : list.filter((n) => n !== prize || list.length === 1));
   }
 
@@ -155,8 +132,7 @@
   // The three icons for a tier. Two of the mood's icons with a gap between them would look
   // like an almost-win, so a common never shows that, and never shows two matching fillers.
   function faces(m, tier) {
-    const I = () => pick(icons(m)),
-      f = shuffle(m.fillers);
+    const I = () => pick(icons(m)), f = shuffle(m.fillers);
     if (tier === 'mythical') return [I(), I(), I()];
     if (tier === 'rare') return Math.random() < 0.5 ? [I(), I(), f[0]] : [f[0], I(), I()];
     return shuffle(f.length < 3 || Math.random() < 0.6 ? [I(), f[0], f[1]] : f.slice(0, 3));
@@ -165,28 +141,18 @@
   const strip = (m) => [...icons(m), ...m.fillers];
 
   // ---------- The big machine: lever, reels, win, capsule, note ----------
-  const TICK = 1 / 24,
-    DOME = 34,
-    BALL = 5.6;
+  const TICK = 1 / 24, DOME = 34, BALL = 5.6;
   const big = { state: 'idle', u: 0, tick: 0, lever: 0, hot: null, drop: null, bits: [], reels: [], ox: 28 };
   // a neat pile to start with; it only tumbles once the lever has been pulled
   big.balls = [
-    [8, 27, 'common'],
-    [19, 28, 'rare'],
-    [30, 27, 'common'],
-    [41, 28, 'mythical'],
-    [13, 18, 'mythical'],
-    [24, 17, 'common'],
-    [35, 18, 'rare'],
-    [19, 8, 'rare'],
-    [30, 8, 'common'],
+    [8, 27, 'common'], [19, 28, 'rare'], [30, 27, 'common'], [41, 28, 'mythical'], [13, 18, 'mythical'], [24, 17, 'common'],
+    [35, 18, 'rare'], [19, 8, 'rare'], [30, 8, 'common'],
   ].map(([x, y, t]) => ({ x: x + 5.5, y: y + 5.5, px: x + 5.5, py: y + 5.5, t }));
   // capsules in the dome are circles with gravity, kept inside the glass
   const tumble = (m) => {
     const b = m.balls;
     for (const q of b) {
-      const vx = (q.x - q.px) * 0.96,
-        vy = (q.y - q.py) * 0.96;
+      const vx = (q.x - q.px) * 0.96, vy = (q.y - q.py) * 0.96;
       q.px = q.x;
       q.py = q.y;
       q.x += vx;
@@ -195,11 +161,7 @@
     for (let k = 0; k < 5; k++) {
       for (let i = 0; i < b.length; i++)
         for (let j = i + 1; j < b.length; j++) {
-          const p = b[i],
-            q = b[j],
-            dx = q.x - p.x,
-            dy = q.y - p.y,
-            d = Math.hypot(dx, dy) || 0.01;
+          const p = b[i], q = b[j], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 0.01;
           if (d < 2 * BALL) {
             const f = (2 * BALL - d) / d / 2;
             p.x -= dx * f;
@@ -215,23 +177,14 @@
       }
     }
   };
-  const kick = (m, f) =>
-    m.balls.forEach((b) => {
-      b.px = b.x - (Math.random() - 0.5) * f;
-      b.py = b.y + Math.random() * f;
-    });
+  const kick = (m, f) => m.balls.forEach((b) => { b.px = b.x - (Math.random() - 0.5) * f; b.py = b.y + Math.random() * f; });
   // gold sparkles for a mythical
   const sparks = (p, m) =>
     m.bits.forEach((b) => {
       if (b.life <= 0) return;
-      const x = Math.round(b.x),
-        y = Math.round(b.y),
-        c = b.life % 6 < 3 ? '#fff6c4' : '#ffc72e';
+      const x = Math.round(b.x), y = Math.round(b.y), c = b.life % 6 < 3 ? '#fff6c4' : '#ffc72e';
       p.r(x, y, 1, 1, '#fff');
-      if (b.life > 8) {
-        p.r(x - 1, y, 3, 1, c);
-        p.r(x, y - 1, 1, 3, c);
-      }
+      if (b.life > 8) { p.r(x - 1, y, 3, 1, c); p.r(x, y - 1, 1, 3, c); }
     });
   const restReels = () => {
     const s = strip(mood);
@@ -239,12 +192,9 @@
     big.hot = big.drop = null;
   };
   // The note is chosen first, and the reels then stop on icons that match its tier.
-  let prize = null,
-    isNew = false;
+  let prize = null, isNew = false;
   function pull(m) {
-    const note = draw(mood),
-      shown = faces(mood, note.tier),
-      icon = (f) => icons(mood).includes(f);
+    const note = draw(mood), shown = faces(mood, note.tier), icon = (f) => icons(mood).includes(f);
     m.note = note;
     m.state = 'rolling';
     m.u = 0;
@@ -253,14 +203,10 @@
     m.bits = [];
     m.out = false;
     // if the first two match, the last reel takes its time
-    const s = m.reels[0].strip,
-      full = PITCH * s.length,
-      late = icon(shown[0]) && icon(shown[1]) ? 0.9 : 0,
-      won = note.tier != 'common';
+    const s = m.reels[0].strip, full = PITCH * s.length, late = icon(shown[0]) && icon(shown[1]) ? 0.9 : 0, won = note.tier != 'common';
     m.wins = won ? [0, 1, 2].filter((i) => icon(shown[i])) : null;
     m.spins = shown.map((f, i) => {
-      const a = m.reels[i].pos % full,
-        b = s.indexOf(f) * PITCH;
+      const a = m.reels[i].pos % full, b = s.indexOf(f) * PITCH;
       return {
         a,
         b,
@@ -295,10 +241,7 @@
       const k = Math.min(1, Math.max(0, (u - 0.24) / s.len));
       m.reels[i].pos = k == 1 ? s.b : s.a + s.dist * (1 - (1 - k) ** 2.4);
     });
-    if (u > 0.24 && u < m.stopAt && (u - 0.24) / 0.3 > m.kicks) {
-      m.kicks++;
-      kick(m, 2.4);
-    }
+    if (u > 0.24 && u < m.stopAt && (u - 0.24) / 0.3 > m.kicks) { m.kicks++; kick(m, 2.4); }
     if (u >= m.stopAt && !m.hot && m.wins) {
       m.hot = m.wins;
       if (m.note.tier == 'mythical') {
@@ -353,27 +296,20 @@
     c.className = 'glow';
     c.style.cssText = `position:absolute;left:0;top:0;margin:0;width:${w * scale}px;height:${h * scale}px;pointer-events:none;z-index:2`;
     veil.append(c);
-    const bits = [],
-      colors = ['#ffc72e', '#ffe27a', '#fff6c4'];
-    let begin = 0,
-      last = 0,
-      made = 0;
+    const bits = [], colors = ['#ffc72e', '#ffe27a', '#fff6c4'];
+    let begin = 0, last = 0, made = 0;
     const plus = (x, y, s, k) => {
       g.fillStyle = k;
       g.fillRect(x - s, y, 2 * s + 1, 1);
       g.fillRect(x, y - s, 1, 2 * s + 1);
       g.fillStyle = '#fff';
       g.fillRect(x, y, 1, 1);
-      if (s > 2) {
-        g.fillRect(x - 1, y, 3, 1);
-        g.fillRect(x, y - 1, 1, 3);
-      }
+      if (s > 2) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
     };
     const frame = (ms) => {
       if (!c.isConnected) return;
       begin ||= ms;
-      const t = (ms - begin) / 1000,
-        dt = Math.min(0.05, (ms - (last || ms)) / 1000);
+      const t = (ms - begin) / 1000, dt = Math.min(0.05, (ms - (last || ms)) / 1000);
       last = ms;
       const v = veil.getBoundingClientRect(),
         n = note.getBoundingClientRect(),
@@ -412,17 +348,12 @@
         b.age += dt;
         if (b.age >= b.life) continue;
         alive = true;
-        if (b.fast) {
-          b.vx *= 1 - 1.6 * dt;
-          b.vy = b.vy * (1 - 1.6 * dt) + 45 * dt;
-        }
+        if (b.fast) { b.vx *= 1 - 1.6 * dt; b.vy = b.vy * (1 - 1.6 * dt) + 45 * dt; }
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        const x = Math.round(b.x),
-          y = Math.round(b.y);
+        const x = Math.round(b.x), y = Math.round(b.y);
         if (x > L + 3 && x < R - 3 && y > U + 3 && y < D - 3) continue;
-        const left = 1 - b.age / b.life,
-          shine = Math.floor(((b.age * 9 + b.beat) % 1) * 2);
+        const left = 1 - b.age / b.life, shine = Math.floor(((b.age * 9 + b.beat) % 1) * 2);
         plus(x, y, Math.max(0, Math.min(b.size, Math.ceil(left * 4)) - shine), b.k);
       }
       if (alive || due < 200) requestAnimationFrame(frame);
@@ -432,8 +363,7 @@
   }
 
   // ---------- Drawing the screens ----------
-  const PALE = { a: '#f4d35e', d: '#c79a26', l: '#fff2ad', trim: ['#fdf6dc', '#cdb98a', '#ffffff'] },
-    S = 3;
+  const PALE = { a: '#f4d35e', d: '#c79a26', l: '#fff2ad', trim: ['#fdf6dc', '#cdb98a', '#ffffff'] }, S = 3;
   const shift = (p, dx, dy) => ({
     g: p.g,
     r: (x, y, ...a) => p.r(x + dx, y + dy, ...a),
@@ -461,8 +391,7 @@
     for (let i = 0; i < w / 7; i++) p.r((i * 43) % w, b - 25 + ((i * 11) % 23), 7, 1, '#8cc4e6');
     const low = deck - 6,
       cy = (x) => {
-        const k = (x - cx) / half,
-          edge = (low - top) / 70;
+        const k = (x - cx) / half, edge = (low - top) / 70;
         return x < T1 ? top + (T1 - x) * edge : x > T2 ? top + (x - T2) * edge : low - (low - top) * k * k;
       };
     for (let x = 0; x < w; x += 4) {
@@ -470,28 +399,21 @@
       if (y < deck) p.r(x, y, 1, deck - y, '#7fa6c8');
     }
     for (let x = 0; x < w; x++) {
-      const y = Math.round(cy(x)),
-        y2 = Math.round(cy(x + 1));
+      const y = Math.round(cy(x)), y2 = Math.round(cy(x + 1));
       if (y < deck) p.r(x, Math.min(y, y2), 1, Math.abs(y2 - y) + 2, D);
     }
     for (const c of [T1, T2]) {
       for (const o of [-10, 6]) {
-        p.r(c + o - 1, top + 1, 6, b - 20 - top, K);
-        p.r(c + o, top + 1, 4, b - 20 - top, B);
-        p.r(c + o, top + 1, 1, b - 20 - top, L);
-        p.r(c + o + 3, top + 1, 1, b - 20 - top, D);
+        p.r(c + o - 1, top + 1, 6, b - 20 - top, K); p.r(c + o, top + 1, 4, b - 20 - top, B);
+        p.r(c + o, top + 1, 1, b - 20 - top, L); p.r(c + o + 3, top + 1, 1, b - 20 - top, D);
       }
       for (let y = top + 10; y < deck - 12; y += 14) {
         line(p, c - 6, y, c + 5, y + 12, D);
         line(p, c + 5, y, c - 6, y + 12, D);
         p.r(c - 6, y + 13, 12, 1, B);
       }
-      p.r(c - 12, top - 3, 25, 5, K);
-      p.r(c - 11, top - 2, 23, 3, B);
-      p.r(c - 11, top - 2, 23, 1, L);
-      p.r(c - 6, top + 2, 12, 6, B);
-      p.r(c - 4, top + 5, 8, 3, '#8fd0f2');
-      p.r(c - 3, top + 4, 6, 1, '#8fd0f2');
+      p.r(c - 12, top - 3, 25, 5, K); p.r(c - 11, top - 2, 23, 3, B); p.r(c - 11, top - 2, 23, 1, L);
+      p.r(c - 6, top + 2, 12, 6, B); p.r(c - 4, top + 5, 8, 3, '#8fd0f2'); p.r(c - 3, top + 4, 6, 1, '#8fd0f2');
       for (const o of [-9, 7]) {
         p.r(c + o, top - 5, 3, 2, K);
         disc(p, c + o + 1, top - 7, 2, K);
@@ -500,9 +422,7 @@
       p.box(c - 14, b - 20, 29, 11, '#c9bda6');
       p.r(c - 13, b - 13, 27, 3, '#a4967d');
     }
-    p.r(0, deck, w, 14, K);
-    p.r(0, deck + 1, w, 2, L);
-    p.r(0, deck + 3, w, 10, '#a9cbe4');
+    p.r(0, deck, w, 14, K); p.r(0, deck + 1, w, 2, L); p.r(0, deck + 3, w, 10, '#a9cbe4');
     for (let x = 0; x < w; x += 8) {
       line(p, x, deck + 3, x + 4, deck + 12, B);
       line(p, x + 4, deck + 12, x + 8, deck + 3, B);
@@ -519,93 +439,28 @@
     p.r(0, 8, w, 2, B);
   };
   // every 20 seconds a silver subway train crosses from right to left, the other way from the cab
-  const CAR = 36,
-    CARS = 4,
-    car = (p, x, front) => {
-      p.r(x, 0, CAR - 2, 9, K);
-      p.r(x + 1, 1, CAR - 4, 7, '#eef1f6');
-      p.r(x + 1, 6, CAR - 4, 2, '#9aa3b8');
-      for (let i = 0; i < 4; i++) p.r(x + 4 + i * 7 + (i > 1 ? 1 : 0), 2, 5, 3, '#2b3a63');
-      p.r(x + CAR - 2, 5, 2, 2, K);
-      if (front) {
-        p.r(x + 1, 2, 2, 3, '#ff9d2e');
-        p.r(x + 1, 6, 2, 1, '#fff2ad');
-      }
-    };
   const train = (p, w, b, over) => {
     const x = w - Math.round((now % 20) * 78);
-    if (x < -CAR * CARS) return;
-    p.g.drawImage(
-      keep('subway', () =>
-        grid(CAR * CARS, 9, (q) => {
-          for (let i = 0; i < CARS; i++) car(q, i * CAR, !i);
-        }),
-      ),
-      x,
-      b - 49,
-    );
+    if (x < -ART.train[0].width) return;
+    p.img(ART.train[0], x, b - 49);
     p.g.drawImage(over, 0, b - 49);
   };
   // every 24 seconds three gulls cross the sky
-  const GULL = [
-    [
-      '.....KK.........',
-      '.....KGK........',
-      '.....KWGK.......',
-      '......KWWK.KKK..',
-      '.KKKKKKWWWKWWWK.',
-      'KGWWWWWWWWWWKWOO',
-      '.KKWWWWWWWWWKK..',
-      '...KKKKKKKKK....',
-    ],
-    ['', '', '', '...........KKK..', '.KKKKKKKKKKWWWK.', 'KGWWGGGGGGWWKWOO', '.KKWWWWWWWWWKK..', '...KKKKKKKKK....'],
-    [
-      '',
-      '',
-      '',
-      '...........KKK..',
-      '.KKKKKKKKKKWWWK.',
-      'KGWWWWWWWWWWKWOO',
-      '.KKWWGGGGWWWKK..',
-      '...KKGGGGKKK....',
-      '....KGGGK.......',
-      '....KGGK........',
-      '....KKK.........',
-    ],
-  ];
   const gulls = (p, w, b) => {
-    const x = Math.round(((now + 10) % 24) * 36) - 20,
-      y = Math.max(34, Math.round((b - 88) * 0.42));
+    const x = Math.round(((now + 10) % 24) * 36) - 20, y = Math.max(34, Math.round((b - 88) * 0.42));
     if (x > w + 60) return;
-    for (const [i, dx, dy] of [
-      [0, 0, 0],
-      [1, -25, 10],
-      [2, -49, -3],
-    ]) {
+    for (const [i, dx, dy] of [[0, 0, 0], [1, -25, 10], [2, -49, -3]]) {
       const f = [0, 1, 2, 1][step(0.8, 4, i * 0.3)];
-      p.g.drawImage(
-        keep('smallgull' + f, () => grid(16, 11, (q) => q.map(0, 0, GULL[f], { K, W: '#fffdf5', G: '#b9b4d0', O: '#ff9d2e' }))),
-        x + dx,
-        y + dy + Math.round(1.5 * wave(3, i * 0.3)),
-      );
+      p.img(ART.gull[f], x + dx, y + dy + Math.round(1.5 * wave(3, i * 0.3)));
     }
   };
   const table = (p, w, h, b) => {
-    p.r(0, b, w, h - b, '#8a5c38');
-    p.r(0, b, w, 1, K);
-    p.r(0, b + 1, w, 2, '#b98252');
+    p.r(0, b, w, h - b, '#8a5c38'); p.r(0, b, w, 1, K); p.r(0, b + 1, w, 2, '#b98252');
     for (let y = b + 10; y < h - 6; y += 8) p.r(0, y, w, 1, '#744a2b');
     p.r(0, h - 6, w, 1, K);
     p.r(0, h - 5, w, 5, '#5e3a20');
   };
-  let w = 132,
-    h = 186,
-    screen = 'home',
-    side = false,
-    rows = false,
-    mx = 28,
-    mood = MACHINES[0],
-    lift = 0;
+  let w = 132, h = 186, screen = 'home', side = false, rows = false, mx = 28, mood = MACHINES[0], lift = 0;
   // where things stand on the home screen
   let H = {};
   const homeSpots = () => {
@@ -629,9 +484,7 @@
       door: cx + 12,
       ...(wide
         ? (() => {
-            const big = w > 380,
-              low = h > 240 ? 0 : -8,
-              out = Math.max(0, Math.min(46, ((w - 467) / 3) | 0));
+            const big = w > 380, low = h > 240 ? 0 : -8, out = Math.max(0, Math.min(46, ((w - 467) / 3) | 0));
             return {
               ball: big ? cx - 106 : cx - 100,
               ballY: b + 24,
@@ -673,29 +526,26 @@
     cards: () => (H.dog ? [H.cards, H.cardsY, 45, 27] : [0, 0, 0, 0]),
     dog: () => (H.dog ? [H.dog, H.b - 43, 46, 60] : [0, 0, 0, 0]),
     mags: () => (H.mags ? [H.mags, H.magsY - 74, 46, 75] : [0, 0, 0, 0]),
-    diamond: () => {
-      const [a, b] = chain(H, w);
-      return [H.neck - a - 3, H.neckY - b - 3, 2 * a + 8, 2 * b + 25];
-    },
+    diamond: () => { const [a, b] = chain(H, w); return [H.neck - a - 3, H.neckY - b - 3, 2 * a + 8, 2 * b + 25]; },
+  };
+  // an invisible button over something drawn in the scene
+  const prop = (name, on) => {
+    const b = el('button', 'prop');
+    b.type = 'button';
+    b.setAttribute('aria-label', name);
+    $(on).append(b);
+    return b;
   };
   const props = Object.fromEntries(
     Object.entries({
-      mags: 'magazine',
-      ball: 'basketball',
-      cheers: 'coke and diet coke',
-      tickets: 'game tickets',
-      cards: 'playing cards',
-      dog: 'dog',
-      diamond: 'diamond necklace',
+      mags: 'magazine', ball: 'basketball', cheers: 'coke and diet coke', tickets: 'game tickets',
+      cards: 'playing cards', dog: 'dog', diamond: 'diamond necklace',
     }).map(([k, name]) => {
-      const b = el('button', 'prop');
-      b.type = 'button';
-      b.setAttribute('aria-label', name);
+      const b = prop(name, 'home');
       b.onclick = () => {
         if (calm && k != 'diamond' && k != 'cards') return;
         if (!(playing[k] < ACT[k].again)) playing[k] = 0;
       };
-      $('home').append(b);
       return [k, b];
     }),
   );
@@ -726,9 +576,7 @@
     leaves = leaves.slice(-40);
   };
   // a leaf sways down to the table, rests there and fades
-  const FALL = 22,
-    REST = 0.9,
-    FADE = 0.6;
+  const FALL = 22, REST = 0.9, FADE = 0.6;
   const dropLeaves = (p) => {
     for (const l of leaves) {
       if (l.t < 0) continue;
@@ -750,39 +598,33 @@
   };
   const rollBox = {
     fern: () => {
-      const x = rollSpots().fern,
-        a = Math.max(x - 15, mx + 74);
+      const x = rollSpots().fern, a = Math.max(x - 15, mx + 74);
       return [a, h - lift - 66, x + 16 - a, 48];
     },
     mags: () => [rollSpots().mags + 1, h - lift - 45, 28, 43],
     pup: () => [rollSpots().dog + 89, h - lift - 33, 22, 25],
   };
-  const rollProps = Object.fromEntries(
-    Object.entries({ fern: 'plant', mags: 'magazine', pup: 'dog' }).map(([k, name]) => {
-      const b = el('button', 'prop');
-      b.type = 'button';
-      b.setAttribute('aria-label', name);
-      if (k == 'mags') b.setAttribute('aria-expanded', false);
-      b.onclick = () => {
-        if (k == 'mags') {
-          issue.open = !issue.open;
-          b.setAttribute('aria-expanded', issue.open);
-          return;
-        }
-        if (playing[k] < ACT[k].again) return;
-        playing[k] = 0;
-        if (k == 'fern') shakeFern();
-      };
-      $('roll').append(b);
-      return [k, b];
-    }),
-  );
-  const birdTail = () => grid(9, 5, (p) => p.map(0, 0, ['KWWWWWK..', '.KWWWWK..', '..KWWWK..', '...KWWK..', '....KKK..'], { K, W: '#fffdf5' })),
-    tail = () => {
-      const c = birdTail();
-      c.className = 'tail';
-      return c;
+  const rollProps = Object.fromEntries(Object.entries({ fern: 'plant', mags: 'magazine', pup: 'dog' }).map(([k, name]) => {
+    const b = prop(name, 'roll');
+    if (k == 'mags') b.setAttribute('aria-expanded', false);
+    b.onclick = () => {
+      if (k == 'mags') {
+        issue.open = !issue.open;
+        b.setAttribute('aria-expanded', issue.open);
+        return;
+      }
+      if (playing[k] < ACT[k].again) return;
+      playing[k] = 0;
+      if (k == 'fern') shakeFern();
     };
+    return [k, b];
+  }));
+  // the point under a speech bubble
+  const tail = () => {
+    const c = grid(9, 5, (p) => p.map(0, 0, ['KWWWWWK..', '.KWWWWK..', '..KWWWK..', '...KWWK..', '....KKK..'], { K, W: '#fffdf5' }));
+    c.className = 'tail';
+    return c;
+  };
   const shout = el('p', 'shout');
   shout.setAttribute('role', 'status');
   shout.hidden = true;
@@ -796,81 +638,41 @@
       if (said) shout.append(el('span', '', 'bullshit!'), tail());
     }
   };
+  // a canvas to draw a whole scene on, kept until the window changes size
+  const sheet = (key) =>
+    keep(key, () => {
+      let q;
+      const c = grid(w, h, (p) => { q = p; });
+      c.p = q;
+      return c;
+    });
   const drawScene = () => {
-    if (screen == 'home') {
-      homeWords();
-      const c = keep('phome' + w + ',' + h, () => {
-        let q;
-        const c = grid(w, h, (p) => {
-          q = p;
-        });
-        c.p = q;
-        return c;
-      });
-      homeScene(c.p, w, h, H);
+    if (screen != 'roll') {
+      const c = sheet('phome' + w + ',' + h);
+      if (screen == 'home') { homeWords(); homeScene(c.p, w, h, H); } else sunsetRoad(c.p, w, h, R);
       $('scene').getContext('2d').drawImage(c, 0, 0);
       return;
     }
-    if (screen == 'moods') {
-      const c = keep('phome' + w + ',' + h, () => {
-        let q;
-        const c = grid(w, h, (p) => {
-          q = p;
-        });
-        c.p = q;
-        return c;
-      });
-      sunsetRoad(c.p, w, h, R);
-      $('scene').getContext('2d').drawImage(c, 0, 0);
-      return;
-    }
-    const cv = $('scene'),
-      f = h - lift,
-      b = f - 46,
-      low = f - 186,
-      key = [w, h, lift].join();
-    const p0 = keep('p' + key, () => {
-        let q;
-        const c = grid(w, h, (p) => {
-          q = p;
-        });
-        c.p = q;
-        return c;
-      }),
+    const cv = $('scene'), f = h - lift, b = f - 46, low = f - 186, key = [w, h, lift].join();
+    const p0 = sheet('p' + key),
       p = p0.p;
-    p.r(0, 0, w, h, '#8fd0f2');
-    p.r(0, b - 88, w, 44, '#b4e1f7');
-    p.r(0, b - 54, w, 40, '#d6effa');
+    p.r(0, 0, w, h, '#8fd0f2'); p.r(0, b - 88, w, 44, '#b4e1f7'); p.r(0, b - 54, w, 40, '#d6effa');
     const d = Math.round(now * 4.125);
     for (let i = 0; i * 66 < w + 66; i++)
-      for (const [a, y, f] of [
-        [8, 0.12, 1],
-        [41, 0.27, 1],
-        [22, 0.44, 0],
-      ]) {
-        const x = ((i * 66 + a + d) % (Math.ceil((w + 66) / 66) * 66)) - 30,
-          Y = Math.round(20 + (b - 110) * y);
-        if ((f || i % 2) && (i * 5 + a) % 7 < 5) {
-          p.r(x, Y, 22, 5, '#fff');
-          p.r(x + 5, Y - 3, 11, 3, '#fff');
-        }
+      for (const [a, y, f] of [[8, 0.12, 1], [41, 0.27, 1], [22, 0.44, 0]]) {
+        const x = ((i * 66 + a + d) % (Math.ceil((w + 66) / 66) * 66)) - 30, Y = Math.round(20 + (b - 110) * y);
+        if ((f || i % 2) && (i * 5 + a) % 7 < 5) { p.r(x, Y, 22, 5, '#fff'); p.r(x + 5, Y - 3, 11, 3, '#fff'); }
       }
     p.g.drawImage(
       keep('b' + key, () => grid(w, h, (q) => bigBridge(q, w, b, Math.max(26, Math.min(b - 107, b - 52 - Math.round(h * 0.38)))))),
       0,
       0,
     );
-    train(
-      p,
-      w,
-      b,
-      keep('b' + key + 'x', () => grid(w, 10, (q) => braces(q, w))),
-    );
+    train(p, w, b, keep('b' + key + 'x', () => grid(w, 10, (q) => braces(q, w))));
     gulls(p, w, b);
     chase(shift(p, 0, b - 145), Math.max(160, w + 40));
     table(p, w, h, b);
-    const m = big,
-      y = f - 116;
+    const m = big, y = f - 116;
     p.r(mx - 2, f - 9, 66, 3, 'rgba(20,10,25,.35)');
     drawMachine(p.g, mx, y, PALE, {
       dome: DOME,
@@ -884,16 +686,14 @@
       lit: m.hot ? 'win' : Math.floor(now * 22.5),
     });
     gem(p, mx + 24, y - 11, '#ffd93b', '#fff7c2', '#e0a800');
-    const spot = rollSpots(),
-      rustle = playing.fern;
+    const spot = rollSpots(), rustle = playing.fern;
     fern(p, spot.fern, f - 36, rustle === undefined ? 0 : 1.2 * Math.sin(rustle * 28) * (1 - rustle / ACT.fern.ends));
     // near the edge of a small screen the stack moves over as it opens, so its cover has somewhere to go
     const wide = ease(issue.k);
     mags(shift(p, spot.mags + Math.round(wide * Math.max(0, 15 - spot.mags)), low), wide);
     dropLeaves(p);
     const dog = shift(p, spot.dog, low);
-    crested(dog, 90, 155, calm && playing.pup !== undefined ? 0 : playing.pup);
-    if (playing.pup === undefined && blink(0.45)) for (const x of [95, 101]) dog.r(x, 161, 2, 1, '#d9a79a');
+    crested(dog, 90, 155, calm && playing.pup !== undefined ? 0 : playing.pup, blink(0.45));
     m.ox = mx;
     sparks(shift(p, 0, low), m);
     cv.getContext('2d').drawImage(p0, 0, 0);
@@ -902,35 +702,24 @@
   // the road runs along the bottom, so the sky is free for the birds. Beside the fifth bird on phones, in the middle elsewhere
   let R = { F: 150, bx: 70, sx: 70, sr: 40 };
   const roadSpots = (per) => {
-    const F = h - 11,
-      phone = per == 2;
+    const F = h - 11, phone = per == 2;
     R = { F, bx: !rows || !calm ? w >> 1 : phone ? w - 36 : Math.round(w * 0.83), sx: w >> 1, sr: phone && rows ? 40 : Math.min(48, F - 60) };
   };
 
   // ---------- Sizes ----------
   // the whole page shrinks and grows with the window, with no steps. Each form has a size it was drawn at and is scaled to fit.
   // Only when its text would get too small to read does the next form, with fewer things side by side, take over
-  let VW = 390,
-    VH = 844,
-    ph = true;
+  let VW = 390, VH = 844, ph = true;
   const FORMS = { wide: [1400, 800], middle: [800, 760], phone: [390, 640] };
   const fit = () => {
-    const W = innerWidth,
-      H = innerHeight,
-      k = (f) => Math.min(W / FORMS[f][0], H / FORMS[f][1]),
-      tall = H > W * 1.2;
+    const W = innerWidth, H = innerHeight, k = (f) => Math.min(W / FORMS[f][0], H / FORMS[f][1]), tall = H > W * 1.2;
     const q =
       !tall && k('wide') >= 0.6
         ? k('wide')
-        : k('middle') >= (tall ? 0.65 : 0.5)
-          ? k('middle')
-          : W >= 400 && W > H * 1.05
-            ? 0.5
-            : Math.max(k('phone'), W / 599);
+        : k('middle') >= (tall ? 0.65 : 0.5) ? k('middle') : W >= 400 && W > H * 1.05 ? 0.5 : Math.max(k('phone'), W / 599);
     VW = W / q;
     VH = H / q;
-    const b = document.body,
-      c = b.classList;
+    const b = document.body, c = b.classList;
     b.style.zoom = q;
     b.style.setProperty('--q', q);
     b.style.setProperty('--vw', VW + 'px');
@@ -969,8 +758,7 @@
       ...Object.keys(props).map((k) => [k, props[k], propBox]),
       ...Object.keys(rollProps).map((k) => [k, rollProps[k], rollBox]),
     ]) {
-      const [x, y, a, b] = box[k](),
-        o = prop.style;
+      const [x, y, a, b] = box[k](), o = prop.style;
       prop.hidden = !a;
       o.left = x * S + 'px';
       o.bottom = (h - y - b) * S + 'px';
@@ -981,8 +769,7 @@
     shout.style.bottom = (h - H.cardsY + 1) * S + 'px';
     const five = $('five').style;
     roadSpots(ph ? 2 : 3);
-    const z = !rows ? S : calm ? (ph ? 1.5 : 2) : air(),
-      per = Math.max(1, Math.min(ph ? 2 : 3, Math.floor((VW - 16) / birdBox(z).w)));
+    const z = !rows ? S : calm ? (ph ? 1.5 : 2) : air(), per = Math.max(1, Math.min(ph ? 2 : 3, Math.floor((VW - 16) / birdBox(z).w)));
     document.body.classList.toggle('fly', rows && !calm);
     five.setProperty('--col', Math.min((VW - 16) / per, 300) + 'px');
     five.setProperty('--drop', rows ? '0px' : Math.max(0, Math.min(150, VH - 33 - 144 - FLY_H * S - 46 - 120)) + 'px');
@@ -1002,10 +789,7 @@
 
   // ---------- Five machines ----------
   const pen = (g) => ({
-    r: (x, y, w, h, c) => {
-      g.fillStyle = c;
-      g.fillRect(x, y, w, h);
-    },
+    r: (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); },
     box(x, y, w, h, c) {
       this.r(x + 1, y, w - 2, h, K);
       this.r(x, y + 1, w, h - 2, K);
@@ -1014,14 +798,11 @@
     g,
   });
   const minis = MACHINES.map((m, i) => {
-    const b = el('button'),
-      cv = el('canvas'),
-      tail = birdTail();
+    const b = el('button'), cv = el('canvas');
     b.type = 'button';
     cv.width = FLY_W;
     cv.height = FLY_H;
-    tail.className = 'tail';
-    b.append(el('span', '', m.label), tail, cv);
+    b.append(el('span', '', m.label), tail(), cv);
     b.onclick = () => {
       mood = m;
       go('roll');
@@ -1047,9 +828,7 @@
   // how many spots side by side in each row, from the top down
   // zigzag is for phones: right, left, right, each starting halfway down the one before, so a bubble sits beside the machine above it
   const FLOCKS = { row: [5], five: [3, 2], line: [3], column: [1, 1, 1], corner: [2, 1], zigzag: [1, 1, 1], pair: [2], stack: [1, 1], one: [1] };
-  let sky = null,
-    seats = [],
-    resting = [];
+  let sky = null, seats = [], resting = [];
   const canHover = matchMedia('(hover:hover)');
   const soft = (t) => 1 - Math.pow(1 - t, 3);
   const air = () => {
@@ -1059,21 +838,13 @@
       sizes = ph ? [1.5, 4 / 3, 1.2, 1] : [3, 2.75, 2.5, 2.25, 2, 1.75, 1.5];
     // all five stay in the air, in a row or three over two, wherever they fit
     const fits = (k, z) => {
-      const b = birdBox(z),
-        l = FLOCKS[k];
+      const b = birdBox(z), l = FLOCKS[k];
       if (k == 'zigzag') return VW >= 1.5 * b.w + (FLY_W * z) / 2 && 2 * b.h <= room;
       return Math.max(...l) * b.w <= VW && l.length * b.h <= room;
     };
-    let kind = 'one',
-      z = sizes[sizes.length - 1];
+    let kind = 'one', z = sizes[sizes.length - 1];
     pick: for (const set of [ph ? [] : ['row', 'five'], ph ? ['column', 'zigzag'] : order.slice(0, 3), order.slice(3, 5), ['one']])
-      for (const a of sizes)
-        for (const k of set)
-          if (fits(k, a)) {
-            kind = k;
-            z = a;
-            break pick;
-          }
+      for (const a of sizes) for (const k of set) if (fits(k, a)) { kind = k; z = a; break pick; }
     const b = birdBox(z),
       lanes = FLOCKS[kind],
       n = lanes.reduce((a, c) => a + c),
@@ -1090,9 +861,7 @@
       stay: [0, 6, 9.6, 10.8][n],
       top,
       at: (lane, p) => {
-        const q = lanes[lane],
-          cw = VW / q,
-          free = cw - b.w;
+        const q = lanes[lane], cw = VW / q, free = cw - b.w;
         if (zig) return { x: lane == 1 ? 0 : VW - b.w, y: top + BOB + tall * lane };
         return {
           x: cw * p + free * (q > 1 || lanes.length == 1 || kind == 'corner' ? 0.5 : [0.12, 0.88, 0.2][lane]),
@@ -1147,8 +916,7 @@
       turn = sky.zig && lane != 1;
     if (turn) away.x = VW + 20;
     else if (sky.zig) Object.assign(from, { x: -b.w - 20, y: to.y - 24 });
-    const e = soft(Math.min(1, t / WING)),
-      out = t > stay - WING ? Math.pow((t - stay + WING) / WING, 2) : 0;
+    const e = soft(Math.min(1, t / WING)), out = t > stay - WING ? Math.pow((t - stay + WING) / WING, 2) : 0;
     return {
       x: from.x + (to.x - from.x) * e + (away.x - to.x) * out,
       y: from.y + (to.y - from.y) * e + (away.y - to.y) * out,
@@ -1158,17 +926,9 @@
   };
   const paintMinis = () =>
     minis.forEach(({ cv, strip, i }) => {
-      const fly = document.body.classList.contains('fly'),
-        at = fly && flight(i),
-        b = cv.parentNode;
-      if (fly) {
-        b.style.visibility = at ? 'visible' : 'hidden';
-        if (!at) return;
-      }
-      const g = cv.getContext('2d'),
-        t = Math.floor(now * 6) + i * 7,
-        f = step(at && at.busy ? 0.4 : 0.8, 4, i * 0.37),
-        p = pen(g);
+      const fly = document.body.classList.contains('fly'), at = fly && flight(i), b = cv.parentNode;
+      if (fly) { b.style.visibility = at ? 'visible' : 'hidden'; if (!at) return; }
+      const g = cv.getContext('2d'), t = Math.floor(now * 6) + i * 7, f = step(at && at.busy ? 0.4 : 0.8, 4, i * 0.37), p = pen(g);
       g.clearRect(0, 0, FLY_W, FLY_H);
       flier(p, f, blink(i * 0.21) ? 1 : 0, at && at.back, () =>
         drawMachine(g, 0, 33, PALE, {
@@ -1189,8 +949,7 @@
   // ---------- Going from screen to screen ----------
   // a waiting capsule can only be opened: the dictionary would give its note away
   const lock = () => {
-    const busy = ['rolling', 'open'].includes(big.state),
-      ready = big.state == 'ready';
+    const busy = ['rolling', 'open'].includes(big.state), ready = big.state == 'ready';
     $('lever').disabled = busy;
     $('lever').setAttribute('aria-label', ready ? 'Open the capsule' : 'Pull the lever');
     for (const b of [$('toBook'), ...document.querySelectorAll('.xt')]) b.disabled = busy || ready;
@@ -1216,12 +975,7 @@
     layout();
     lock();
   }
-  function go(s) {
-    try {
-      history.pushState({ screen: s, mood: mood.id }, '');
-    } catch {}
-    show(s);
-  }
+  function go(s) { try { history.pushState({ screen: s, mood: mood.id }, ''); } catch {} show(s); }
   addEventListener('popstate', (e) => {
     document.querySelector('.veil')?.remove();
     $('book').close();
@@ -1230,11 +984,9 @@
   });
   $('back').onclick = () => go(screen == 'roll' ? 'moods' : 'home');
   $('start').onclick = () => go('moods');
-  $('start').prepend(
-    grid(9, 11, (p) => {
-      for (let i = 0; i < 6; i++) p.r((i * 1.6) | 0, i, 2, 11 - 2 * i, K);
-    }),
-  );
+  $('start').prepend(grid(9, 11, (p) => {
+    for (let i = 0; i < 6; i++) p.r((i * 1.6) | 0, i, 2, 11 - 2 * i, K);
+  }));
 
   // ---------- Hearts and the note card ----------
   // Her page never names the tiers, it only shows their colours.
@@ -1242,8 +994,7 @@
   const heartArt = (on) => grid(11, 10, (p) => p.map(0, 0, SYM.heart, on ? PAL : { K: INK, W: '#fffaf0', R: '#fffaf0', r: '#e3d3da' }));
   const heart = (b, n, z, after) => {
     const set = () => {
-      const on = faved(n),
-        c = heartArt(on);
+      const on = faved(n), c = heartArt(on);
       c.style.width = 11 * z + 'px';
       b.setAttribute('aria-label', 'favorite');
       b.setAttribute('aria-pressed', on);
@@ -1296,7 +1047,7 @@
       veil.remove();
       if (!pulled) return;
       big.state = 'done';
-      big.drop = big.hot = null;
+      big.hot = null;
       lock();
     };
     const close = el('button', 'btn shut', 'close');
@@ -1305,12 +1056,7 @@
       e.preventDefault();
       shut();
     });
-    const buttons = [
-      heart(el('button', 'btn heart'), n, 3, () => {
-        if ($('book').open) drawBook();
-      }),
-      close,
-    ];
+    const buttons = [heart(el('button', 'btn heart'), n, 3, () => { if ($('book').open) drawBook(); }), close];
     buttons[0].hidden = !got(n);
     if (pulled) {
       const again = el('button', 'btn', 'roll again');
@@ -1319,11 +1065,12 @@
         start();
       };
       buttons.unshift(again);
-      const up = halfCapsule(n.tier),
-        down = halfCapsule(n.tier, true);
+      const up = halfCapsule(n.tier), down = halfCapsule(n.tier, true);
       up.className = 'up';
       down.className = 'down';
       veil.append(up, down);
+      // taken away by the clock: Safari can leave them faintly on the screen after their animation
+      setTimeout(() => { up.remove(); down.remove(); }, 700);
     }
     row.append(...buttons);
     note.append(card, row);
@@ -1340,21 +1087,20 @@
   };
   const opened = () => {
     big.state = 'open';
+    // the opened capsule stays in the tray until the next pull. Its poses are blue, red and gold
+    big.drop = { art: ART['open-capsule'][TIERS.indexOf(prize.tier)], y: 5 };
+    drawScene();
     $('live').textContent = 'You got a note.';
     lock();
     showNote(prize, isNew ? 'new in your love dictionary' : 'already in your love dictionary', true);
   };
 
   // ---------- Almanac ----------
-  const has = (n) => got(n) || peek(),
-    count = (l) => l.filter(has).length;
+  const has = (n) => got(n) || peek(), count = (l) => l.filter(has).length;
   // favorites come newest first
   const favorites = () =>
-    everything()
-      .filter((n) => faved(n) && has(n))
-      .sort((a, b) => saved.favs.indexOf(b.id) - saved.favs.indexOf(a.id));
-  let tab = 0,
-    only = null;
+    everything().filter((n) => faved(n) && has(n)).sort((a, b) => saved.favs.indexOf(b.id) - saved.favs.indexOf(a.id));
+  let tab = 0, only = null;
   const coverArt = () =>
     grid(104, 132, (p) => {
       p.r(0, 0, 104, 132, '#d9455f');
@@ -1373,7 +1119,7 @@
       p.map(
         8,
         44,
-        ['.##..###.', '###..#.#.', '.##..#.#.', '.##..#.#.', '.##..#.#.', '####.###.'].flatMap((r) =>
+        TEN.flatMap((r) =>
           Array(4).fill([...r].map((c) => c.repeat(4)).join('')),
         ),
         { '#': '#ffe28a' },
@@ -1382,21 +1128,12 @@
       const c = grid(24, 30, (q) => crested(q, 2, 2));
       p.g.imageSmoothingEnabled = false;
       p.g.drawImage(c, 0, 0, 24, 30, 42, 68, 48, 60);
-      for (const [y, n] of [
-        [76, 24],
-        [81, 18],
-        [90, 26],
-        [95, 20],
-        [104, 22],
-      ])
-        p.r(8, y, n, 2, '#ffc2cc');
+      for (const [y, n] of [[76, 24], [81, 18], [90, 26], [95, 20], [104, 22]]) p.r(8, y, n, 2, '#ffc2cc');
       p.r(0, 126, 104, 6, '#a92f47');
     });
   // one page for the favorites and one for each mood, side by side. Scrolling or swiping sideways turns them, and so do the tabs
   const pages = [-1, ...HOLDERS.keys()].map((k) => {
-    const page = el('section', 'page'),
-      tiers = el('div', 'tiers'),
-      cards = el('div', 'cards');
+    const page = el('section', 'page'), tiers = el('div', 'tiers'), cards = el('div', 'cards');
     page.setAttribute('aria-label', k < 0 ? 'favorites' : HOLDERS[k].plate);
     tiers.setAttribute('role', 'group');
     tiers.setAttribute('aria-label', 'Show one color');
@@ -1406,21 +1143,14 @@
   });
   // words to mark inside a note's text
   const marked = (p, text, words) => {
-    if (!words.length) {
-      p.textContent = text;
-      return p;
-    }
+    if (!words.length) { p.textContent = text; return p; }
     const low = plainText(text);
     let at = 0;
     while (at < text.length) {
-      let i = -1,
-        len = 0;
+      let i = -1, len = 0;
       for (const q of words) {
         const f = low.indexOf(q, at);
-        if (f >= 0 && (i < 0 || f < i || (f == i && q.length > len))) {
-          i = f;
-          len = q.length;
-        }
+        if (f >= 0 && (i < 0 || f < i || (f == i && q.length > len))) { i = f; len = q.length; }
       }
       if (i < 0) break;
       p.append(text.slice(at, i), el('mark', '', text.slice(i, i + len)));
@@ -1431,11 +1161,7 @@
   };
   const plainText = (t) => t.toLowerCase().replace(/[\u2018\u2019]/g, "'");
   const noteCard = (n, showMood, words = []) => {
-    const yes = has(n),
-      d = el('div', yes ? '' : 'lost'),
-      hd = el('header'),
-      no = el('span', '', pad(n)),
-      text = el('p');
+    const yes = has(n), d = el('div', yes ? '' : 'lost'), hd = el('header'), no = el('span', '', pad(n)), text = el('p');
     if (yes) d.style.setProperty('--t', `var(--${n.tier})`);
     if (showMood) no.prepend(copy(symbol(n.m.icon)));
     hd.append(no, copy(capsule(yes ? n.tier : 'unknown')));
@@ -1451,14 +1177,7 @@
     open.append(marked(text, n.text, words));
     open.onclick = () => showNote(n, 'from your love dictionary');
     d.append(open);
-    if (got(n))
-      d.append(
-        heart(el('button', 'heart'), n, 3, () =>
-          pages.forEach((g) => {
-            if (finding() || g.k != tab) drawPage(g);
-          }),
-        ),
-      );
+    if (got(n)) d.append(heart(el('button', 'heart'), n, 3, () => pages.forEach((g) => { if (finding() || g.k != tab) drawPage(g); })));
     return d;
   };
   // tapping the tab of the category that is already open puts its found notes first, and tapping it again puts them back
@@ -1469,8 +1188,7 @@
       list = !favs && foundFirst == k ? [...live.filter(has), ...live.filter((n) => !has(n))] : live;
     tiers.replaceChildren(
       ...TIERS.map((t, i) => {
-        const l = list.filter((n) => n.tier == t),
-          b = el('button');
+        const l = list.filter((n) => n.tier == t), b = el('button');
         b.type = 'button';
         b.style.cssText = `--t:var(--${t});--w:${l.length ? (count(l) / l.length) * 100 : 0}%`;
         b.setAttribute('aria-pressed', only == t);
@@ -1520,40 +1238,28 @@
     $('pages').scrollTo({ left, behavior: jump || calm ? 'instant' : 'smooth' });
   };
   $('pages').addEventListener('scroll', () => {
-    const at = $('pages').scrollLeft / pageWide(),
-      k = Math.round(at) - 1;
+    const at = $('pages').scrollLeft / pageWide(), k = Math.round(at) - 1;
     if (gliding) {
-      if (k == tab && Math.abs(at - k - 1) < 0.02) {
-        clearTimeout(gliding);
-        gliding = null;
-      }
+      if (k == tab && Math.abs(at - k - 1) < 0.02) { clearTimeout(gliding); gliding = null; }
       return;
     }
-    if (!finding() && k != tab && k >= -1 && k < HOLDERS.length) {
-      tab = k;
-      markTab();
-    }
+    if (!finding() && k != tab && k >= -1 && k < HOLDERS.length) { tab = k; markTab(); }
   });
   // a mouse wheel with shift held moves in notches too short to turn a page, so one notch turns one page
   let notch = 0;
-  $('pages').addEventListener(
-    'wheel',
-    (e) => {
-      if ((!e.shiftKey && !e.deltaMode) || (!e.shiftKey && !e.deltaX)) return;
-      const d = Math.sign(e.deltaX || e.deltaY);
-      if (!d) return;
-      e.preventDefault();
-      if (performance.now() - notch < 380) return;
-      notch = performance.now();
-      turnTo(Math.max(-1, Math.min(HOLDERS.length - 1, tab + d)));
-    },
-    { passive: false },
-  );
+  $('pages').addEventListener('wheel', (e) => {
+    if ((!e.shiftKey && !e.deltaMode) || (!e.shiftKey && !e.deltaX)) return;
+    const d = Math.sign(e.deltaX || e.deltaY);
+    if (!d) return;
+    e.preventDefault();
+    if (performance.now() - notch < 380) return;
+    notch = performance.now();
+    turnTo(Math.max(-1, Math.min(HOLDERS.length - 1, tab + d)));
+  }, { passive: false });
   // search: every keyword has to be in the note, in any order. It looks through all moods, but only at notes she has found
   const finding = () => $('find').value.trim() != '';
   const search = () => {
-    const words = plainText($('find').value).split(/\s+/).filter(Boolean),
-      on = words.length > 0;
+    const words = plainText($('find').value).split(/\s+/).filter(Boolean), on = words.length > 0;
     $('pages').hidden = on;
     $('found').hidden = !on;
     $('findClear').hidden = !on;
@@ -1588,10 +1294,7 @@
     if (e.key == 'Enter') $('find').blur();
   };
   $('book').addEventListener('cancel', (e) => {
-    if (finding()) {
-      e.preventDefault();
-      clearFind();
-    }
+    if (finding()) { e.preventDefault(); clearFind(); }
   });
   const heartTab = el('button');
   heartTab.type = 'button';
@@ -1602,28 +1305,23 @@
     heartTab.append(c);
   }
   heartTab.onclick = () => turnTo(-1);
-  document.fonts.load('12px "Minecraft Standard"').then(() => $('cover').prepend(coverArt()));
-  $('tabs').replaceChildren(
-    heartTab,
-    ...HOLDERS.map((m, i) => {
-      const b = el('button'),
-        c = copy(symbol(m.icon));
-      c.style.width = '33px';
-      b.type = 'button';
-      b.append(c, m.plate);
-      b.onclick = () => {
-        const again = tab == i && !finding(),
-          { page } = pages[i + 1];
-        turnTo(i);
-        if (!again) return;
-        foundFirst = foundFirst == i ? null : i;
-        drawPage(pages[i + 1]);
-        page.scrollTop = 0;
-        $('order').textContent = foundFirst == i ? 'found notes first' : 'back in number order';
-      };
-      return b;
-    }),
-  );
+  Promise.all([artReady, document.fonts.load('12px "Minecraft Standard"')]).then(() => $('cover').prepend(coverArt()));
+  $('tabs').replaceChildren(heartTab, ...HOLDERS.map((m, i) => {
+    const b = el('button'), c = copy(symbol(m.icon));
+    c.style.width = '33px';
+    b.type = 'button';
+    b.append(c, m.plate);
+    b.onclick = () => {
+      const again = tab == i && !finding(), { page } = pages[i + 1];
+      turnTo(i);
+      if (!again) return;
+      foundFirst = foundFirst == i ? null : i;
+      drawPage(pages[i + 1]);
+      page.scrollTop = 0;
+      $('order').textContent = foundFirst == i ? 'found notes first' : 'back in number order';
+    };
+    return b;
+  }));
   $('toBook').onclick = () => {
     only = foundFirst = null;
     $('order').textContent = '';
@@ -1645,8 +1343,7 @@
   // no words on it: green and raised when off, pink and pushed in when on
   const plain = (on, held) =>
     grid(24, 24, (p) => {
-      const [a, l, d] = on ? ['#d64f66', '#ee8a98', '#8c2740'] : ['#5fbf6e', '#a5e3ad', '#35843f'],
-        y = held ? 12 : on ? 11 : 9;
+      const [a, l, d] = on ? ['#d64f66', '#ee8a98', '#8c2740'] : ['#5fbf6e', '#a5e3ad', '#35843f'], y = held ? 12 : on ? 11 : 9;
       disc(p, 12, 12, 10, K);
       disc(p, 12, 12, 9, '#7c78a6');
       disc(p, 12, 11, 9, '#c9c2dc');
@@ -1677,21 +1374,14 @@
       saved.x = !saved.x;
       save();
       xs.forEach((b) => xDraw(b, false));
-      if ($('book').open) {
-        drawBook();
-        if (finding()) search();
-      }
+      if ($('book').open) { drawBook(); if (finding()) search(); }
     };
   }
 
   // ---------- Loop ----------
-  let last = 0,
-    owed = 0;
+  let last = 0, owed = 0;
   const paint = () => {
-    if (!$('book').open) {
-      drawScene();
-      if (screen == 'moods') paintMinis();
-    }
+    if (!$('book').open) { drawScene(); if (screen == 'moods') paintMinis(); }
   };
   // the next frame is asked for first, so one bad drawing can never stop the page
   const tick = (ms) => {
@@ -1702,10 +1392,7 @@
       for (const k in playing) if ((playing[k] += dt) > ACT[k].ends) delete playing[k];
       if (big.state != 'open') {
         if (screen == 'roll') playRoll(dt);
-        if (!calm) {
-          now = (now + dt) % (LOOP * 60);
-          if (screen == 'moods' && sky && rows) flyOn(dt);
-        }
+        if (!calm) { now = (now + dt) % (LOOP * 60); if (screen == 'moods' && sky && rows) flyOn(dt); }
         for (owed += dt; owed >= TICK; owed -= TICK) if (screen == 'roll') advance(big);
         paint();
       }
@@ -1742,70 +1429,42 @@
     b.classList.add('spring');
     setTimeout(() => b.classList.remove('spring'), 240);
   };
-  addEventListener(
-    'pointerdown',
-    (e) => {
-      const b = e.button == 0 && e.target.closest?.('button');
-      if (b && !b.disabled && !b.matches('.prop')) {
-        held = b;
-        press(b);
-      }
-    },
-    true,
-  );
+  addEventListener('pointerdown', (e) => {
+    const b = e.button == 0 && e.target.closest?.('button');
+    if (b && !b.disabled && !b.matches('.prop')) { held = b; press(b); }
+  }, true);
   for (const k of ['pointerup', 'pointercancel', 'blur'])
-    addEventListener(
-      k,
-      () => {
-        const b = held;
-        held = null;
-        if (b)
-          setTimeout(
-            () => {
-              if (!b.waits && held != b) letGo(b);
-            },
-            Math.max(0, SINK - (performance.now() - b.since)),
-          );
-      },
-      k != 'blur',
-    );
-  addEventListener(
-    'click',
-    (e) => {
-      const b = e.isTrusted && e.target.closest?.('button');
-      if (!b || b.matches('.prop')) return;
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      if (b.waits) return;
-      b.waits = true;
-      if (!b.classList.contains('down')) press(b);
-      setTimeout(
-        () => {
-          letGo(b);
-          setTimeout(() => {
-            b.waits = false;
-            b.click();
-          }, SPRING);
-        },
-        Math.max(0, SINK - (performance.now() - b.since)),
-      );
-    },
-    true,
-  );
-  addEventListener('resize', () => {
-    layout();
-    drawScene();
-  });
-  document.fonts.ready.then(() => {
-    layout();
-    drawScene();
-  });
+    addEventListener(k, () => {
+      const b = held;
+      held = null;
+      if (b) setTimeout(() => { if (!b.waits && held != b) letGo(b); }, Math.max(0, SINK - (performance.now() - b.since)));
+    }, k != 'blur');
+  addEventListener('click', (e) => {
+    const b = e.isTrusted && e.target.closest?.('button');
+    if (!b || b.matches('.prop')) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (b.waits) return;
+    b.waits = true;
+    if (!b.classList.contains('down')) press(b);
+    setTimeout(() => {
+      letGo(b);
+      setTimeout(() => {
+        b.waits = false;
+        b.click();
+      }, SPRING);
+    }, Math.max(0, SINK - (performance.now() - b.since)));
+  }, true);
   now = 3;
-  show('home');
-  try {
-    history.replaceState({ screen: 'home' }, '');
-  } catch {}
-  drawScene();
-  requestAnimationFrame(tick);
-  sync();
+  // nothing shows until the pictures are here, so the first screen comes up whole
+  artReady.then(() => {
+    const redraw = () => { layout(); drawScene(); };
+    show('home');
+    try { history.replaceState({ screen: 'home' }, ''); } catch {}
+    drawScene();
+    addEventListener('resize', redraw);
+    document.fonts.ready.then(redraw);
+    requestAnimationFrame(tick);
+    sync();
+  });
 }

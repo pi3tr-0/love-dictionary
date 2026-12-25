@@ -40,9 +40,10 @@ const HEADERS = {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const [, key, file, extra] = url.pathname.split("/");
+    const [, key, ...rest] = url.pathname.split("/");
+    const file = rest.length ? rest.join("/") : undefined;
     const who = key && key === env.HER_KEY ? "her" : key && key === env.TEST_KEY ? "test" : null;
-    if (!who || extra !== undefined) return new Response("Not found", { status: 404, headers: HEADERS });
+    if (!who) return new Response("Not found", { status: 404, headers: HEADERS });
     if (file === undefined) return Response.redirect(`${url.origin}/${key}/`, 302);
 
     if (file === "found") {
@@ -61,7 +62,7 @@ export default {
       return new Response("Not allowed", { status: 405, headers: HEADERS });
     }
 
-    if (!["", "styles.css", "MinecraftStandard.otf", "notes.js", "join.js", "sprites.js", "art.js", "game.js"].includes(file)) return new Response("Not found", { status: 404, headers: HEADERS });
+    if (!["", "styles.css", "MinecraftStandard.otf", "notes.js", "join.js", "sprites.js", "art.js", "game.js"].includes(file) && !/^pictures\/[\w-]+\.png$/.test(file)) return new Response("Not found", { status: 404, headers: HEADERS });
     const page = await env.ASSETS.fetch(new Request(`${url.origin}/${file}`, { headers: request.headers }));
     const out = new Response(page.body, page);
     for (const [k, v] of Object.entries(HEADERS)) out.headers.set(k, v);
