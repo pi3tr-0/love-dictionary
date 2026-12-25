@@ -1,5 +1,5 @@
 {
-  "name": "little-capsules", // becomes the first part of the web address
+  "name": "love-dictionary", // becomes the first part of the web address
   "main": "server/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
