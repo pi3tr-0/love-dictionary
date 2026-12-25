@@ -1,0 +1,10 @@
+{
+  "name": "little-capsules",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "node server/deploy.js",
+    "try": "node server/deploy.js --local"
+  },
+  "devDependencies": { "wrangler": "4.177.0" }
+}
