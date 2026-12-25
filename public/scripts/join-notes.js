@@ -1,6 +1,7 @@
 // Joins the two tables in notes.js: puts each note into the machine that lists its number.
 // Returns the mistakes it found, in plain words. A row with a mistake is skipped, the rest works.
-function joinNotes(notes, machines) {
+
+export function joinNotes(notes, machines) {
   const mistakes = [], byId = new Map(), home = new Map();
   let last = null;
   for (const row of notes) {

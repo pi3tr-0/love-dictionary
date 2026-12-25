@@ -10,7 +10,7 @@
    ========================================================================== */
 
 /* ---------- 1 Basics ---------- */
-@font-face { font-family: "Minecraft Standard"; src: url("MinecraftStandard.otf") format("opentype"); font-display: block; }
+@font-face { font-family: "Minecraft Standard"; src: url("../fonts/MinecraftStandard.otf") format("opentype"); font-display: block; }
 :root {
   color-scheme: light;
   --ink: #1d0f1a; --navy: #1c2347; --paper: #fffdf5; --line: #e9dfc6;

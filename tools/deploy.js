@@ -1,20 +1,22 @@
 // npm run deploy   puts the site online and prints the two private links
 // npm run try      runs the same thing on this computer only
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
+import { joinNotes } from "../public/scripts/join-notes.js";
 
 const local = process.argv.includes("--local");
 
-// Stop here if notes.js has a mistake, so a broken list never goes online.
+// Stop here if public/notes.js has a mistake, so a broken list never goes online.
 let mistakes;
 try {
-  mistakes = new Function(readFileSync("notes.js", "utf8") + readFileSync("join.js", "utf8") + ";return joinNotes(NOTES, MACHINES)")();
+  const { NOTES, MACHINES } = await import("../public/notes.js");
+  mistakes = joinNotes(NOTES, MACHINES);
 } catch (e) {
   mistakes = [`The file can't be read: ${e.message}. Look for a missing quote, comma or bracket.`];
 }
 if (mistakes.length) {
-  console.error("\nNothing was put online. Fix these in notes.js first:\n\n  " + mistakes.join("\n  ") + "\n");
+  console.error("\nNothing was put online. Fix these in public/notes.js first:\n\n  " + mistakes.join("\n  ") + "\n");
   process.exit(1);
 }
 
@@ -25,12 +27,6 @@ if (!existsSync("secrets.json")) {
   writeFileSync("secrets.json", JSON.stringify({ HER_KEY: key(), TEST_KEY: key() }, null, 2) + "\n");
 }
 const { HER_KEY, TEST_KEY } = JSON.parse(readFileSync("secrets.json", "utf8"));
-
-mkdirSync("public", { recursive: true });
-for (const f of ["index.html", "styles.css", "MinecraftStandard.otf", "notes.js", "join.js", "sprites.js", "art.js", "game.js"]) copyFileSync(f, `public/${f}`);
-// every picture in the folder goes along, so new ones need no change here
-rmSync("public/pictures", { recursive: true, force: true });
-cpSync("pictures", "public/pictures", { recursive: true, filter: f => !/\/\.[^/]*$/.test(f) });
 
 const show = base => console.log(`\nHer link (save this for her):\n  ${base}/${HER_KEY}/\n\nYour testing link (separate almanac):\n  ${base}/${TEST_KEY}/\n`);
 const wrangler = (args, env) => spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", ...args], { stdio: "inherit", env: { ...process.env, ...env } }).status ?? 1;

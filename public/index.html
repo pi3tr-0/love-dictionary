@@ -8,7 +8,42 @@
       content="An animated pixel art gacha game that gives out one written note per pull. From a home page a person picks one of five slot machines by mood, pulls the lever, and the reels decide whether a common, rare or mythical note drops. Found notes are collected in an almanac like a pokedex. Also open-when letters or a gachapon."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles/main.css" />
+    <!-- lets the browser fetch every script at once instead of finding them one by one -->
+    <link rel="modulepreload" href="notes.js" />
+    <link rel="modulepreload" href="scripts/art/bridge-scene.js" />
+    <link rel="modulepreload" href="scripts/art/clock.js" />
+    <link rel="modulepreload" href="scripts/art/home-scene.js" />
+    <link rel="modulepreload" href="scripts/art/pictures.js" />
+    <link rel="modulepreload" href="scripts/art/props.js" />
+    <link rel="modulepreload" href="scripts/art/shapes.js" />
+    <link rel="modulepreload" href="scripts/art/slot-machine.js" />
+    <link rel="modulepreload" href="scripts/art/sprites.js" />
+    <link rel="modulepreload" href="scripts/art/sunset-scene.js" />
+    <link rel="modulepreload" href="scripts/art/taps.js" />
+    <link rel="modulepreload" href="scripts/game/birds.js" />
+    <link rel="modulepreload" href="scripts/game/collection.js" />
+    <link rel="modulepreload" href="scripts/game/corner-buttons.js" />
+    <link rel="modulepreload" href="scripts/game/dictionary.js" />
+    <link rel="modulepreload" href="scripts/game/draw-scene.js" />
+    <link rel="modulepreload" href="scripts/game/hearts.js" />
+    <link rel="modulepreload" href="scripts/game/helpers.js" />
+    <link rel="modulepreload" href="scripts/game/layout.js" />
+    <link rel="modulepreload" href="scripts/game/loop.js" />
+    <link rel="modulepreload" href="scripts/game/machine.js" />
+    <link rel="modulepreload" href="scripts/game/mistakes.js" />
+    <link rel="modulepreload" href="scripts/game/moods.js" />
+    <link rel="modulepreload" href="scripts/game/note-card.js" />
+    <link rel="modulepreload" href="scripts/game/odds.js" />
+    <link rel="modulepreload" href="scripts/game/pressing.js" />
+    <link rel="modulepreload" href="scripts/game/pulling.js" />
+    <link rel="modulepreload" href="scripts/game/scenery.js" />
+    <link rel="modulepreload" href="scripts/game/screens.js" />
+    <link rel="modulepreload" href="scripts/game/sizes.js" />
+    <link rel="modulepreload" href="scripts/game/sparkle.js" />
+    <link rel="modulepreload" href="scripts/game/state.js" />
+    <link rel="modulepreload" href="scripts/join-notes.js" />
+    <script type="module" src="scripts/main.js"></script>
   </head>
   <body>
     <canvas id="scene" aria-hidden="true"></canvas>
@@ -64,10 +99,9 @@
       </div>
     </dialog>
 
-    <script src="notes.js"></script>
-    <script src="join.js"></script>
-    <script src="sprites.js"></script>
-    <script src="art.js"></script>
-    <script src="game.js"></script>
+    <script>
+      // browsers don't run modules from a double-clicked file, so say what to do instead of showing an empty page
+      if (location.protocol === 'file:') document.body.textContent = 'To see the site on this computer, run "npm run try" in the project folder and open the link it prints.';
+    </script>
   </body>
 </html>

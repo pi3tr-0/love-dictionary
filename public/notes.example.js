@@ -9,7 +9,7 @@
 //   1. Add a line at the end of NOTES, using the next number.
 //   2. Add that number to one machine's list.
 //   If you slip (a number used twice, a note in no machine), a red box says so when you open
-//   index.html on your computer, and "npm run deploy" stops before anything goes online.
+//   the site with "npm run try", and "npm run deploy" stops before anything goes online.
 //
 //   number  never changes and never gets reused, because her dictionary remembers notes by it.
 //           You can reword a note, move its number to another machine or change its rarity,
@@ -23,7 +23,7 @@
 //               Delete the sameAs(...) part to bring it back.
 
 // Whether X notes show the first time the site is opened on a device.
-const START_WITH_X = false;
+export const START_WITH_X = false;
 
 // How often the reels land on each result follows the notes in the mood: 1 gold note out of
 // 64 means a 1 in 64 chance of gold. Changing a note's rarity changes the odds by itself.
@@ -34,12 +34,13 @@ const START_WITH_X = false;
 // What happens when a mood has no unfound notes left in the rarity the reels landed on.
 //   "replay"  she gets one she already has from that rarity
 //   "new"     the reels land on a rarity that still has unfound notes, while any are left
-const WHEN_TIER_IS_DONE = "replay";
+export const WHEN_TIER_IS_DONE = "replay";
 
-const C = "common", R = "rare", M = "mythical", X = "x";
+export const X = "x";
+const C = "common", R = "rare", M = "mythical";
 const sameAs = n => "same as " + n;
 
-const NOTES = [
+export const NOTES = [
   [1, C, "sample note 1"],
   [2, C, "sample note 2"],
   [3, C, "sample note 3"],
@@ -78,9 +79,9 @@ const NOTES = [
   [36, M, "sample note 36"],
 ];
 
-// icon and fillers are drawings in sprites.js. Anything in alsoIcon counts the same as icon.
+// icon and fillers are drawings in scripts/art/sprites.js. Anything in alsoIcon counts the same as icon.
 // A machine needs at least two fillers. notes holds numbers from NOTES, in any order.
-const MACHINES = [
+export const MACHINES = [
   {
     id: "miss-me", label: "when you miss me", plate: "miss me",
     icon: "grapes", alsoIcon: ["greengrapes"], fillers: ["cherry", "strawberry", "orange"],
