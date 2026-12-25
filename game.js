@@ -431,6 +431,7 @@
   const shift = (p, dx, dy) => ({
     g: p.g,
     r: (x, y, ...a) => p.r(x + dx, y + dy, ...a),
+    img: (c, x, y) => p.g.drawImage(c, x + dx, y + dy),
     box: (x, y, ...a) => p.box(x + dx, y + dy, ...a),
     map: (x, y, ...a) => p.map(x + dx, y + dy, ...a),
   });
@@ -596,7 +597,6 @@
     screen = 'home',
     side = false,
     rows = false,
-    dome = DOME,
     mx = 28,
     mood = MACHINES[0],
     lift = 0;
@@ -693,6 +693,84 @@
       return [k, b];
     }),
   );
+  // ---------- Things to tap on the pull screen ----------
+  const rollSpots = () => {
+    const out = Math.min(70, Math.max(0, ((w - 132) / 3) | 0));
+    return {
+      fern: Math.min(mx + 90 + out, Math.max(mx + 81, w - 29)),
+      mags: side ? (mx + 36 + out / 2) | 0 : mx - 28 - out,
+      dog: mx - 28 + ((out / 2) | 0),
+    };
+  };
+  // the magazine stays open until it is tapped again. k is how far open it is
+  const issue = { open: false, k: 0 };
+  let leaves = [];
+  const shakeFern = () => {
+    if (calm) return;
+    const f = h - lift;
+    for (let i = 0; i < 5; i++)
+      leaves.push({
+        x: rollSpots().fern - 13 + Math.random() * 26,
+        y: f - 54 + Math.random() * 12,
+        to: f - 21 + Math.random() * 9,
+        t: -Math.random() * 0.35,
+        way: Math.random() * 7,
+        c: ['#58b368', '#3c944e', '#7ccb7a'][i % 3],
+      });
+    leaves = leaves.slice(-40);
+  };
+  // a leaf sways down to the table, rests there and fades
+  const FALL = 22,
+    REST = 0.9,
+    FADE = 0.6;
+  const dropLeaves = (p) => {
+    for (const l of leaves) {
+      if (l.t < 0) continue;
+      const lands = (l.to - l.y) / FALL,
+        t = Math.min(l.t, lands),
+        x = Math.round(l.x + 4 * Math.sin(l.way + t * 3.4)),
+        y = Math.round(l.y + t * FALL),
+        tilt = l.t < lands && Math.sin(l.way + t * 6.8) > 0;
+      p.g.globalAlpha = Math.ceil(4 * Math.min(1, Math.max(0, (lands + REST + FADE - l.t) / FADE))) / 4;
+      p.r(x, y, 3, 1, l.c);
+      p.r(tilt ? x + 1 : x - 1, y + (tilt ? -1 : 1), 3, 1, '#1f5c33');
+      p.g.globalAlpha = 1;
+    }
+  };
+  const playRoll = (dt) => {
+    issue.k = calm ? +issue.open : Math.min(1, Math.max(0, issue.k + (issue.open ? dt : -dt) / 0.5));
+    for (const l of leaves) l.t += dt;
+    leaves = leaves.filter((l) => l.t < (l.to - l.y) / FALL + REST + FADE);
+  };
+  const rollBox = {
+    fern: () => {
+      const x = rollSpots().fern,
+        a = Math.max(x - 15, mx + 74);
+      return [a, h - lift - 66, x + 16 - a, 48];
+    },
+    mags: () => [rollSpots().mags + 1, h - lift - 45, 28, 43],
+    pup: () => [rollSpots().dog + 89, h - lift - 33, 22, 25],
+  };
+  const rollProps = Object.fromEntries(
+    Object.entries({ fern: 'plant', mags: 'magazine', pup: 'dog' }).map(([k, name]) => {
+      const b = el('button', 'prop');
+      b.type = 'button';
+      b.setAttribute('aria-label', name);
+      if (k == 'mags') b.setAttribute('aria-expanded', false);
+      b.onclick = () => {
+        if (k == 'mags') {
+          issue.open = !issue.open;
+          b.setAttribute('aria-expanded', issue.open);
+          return;
+        }
+        if (playing[k] < ACT[k].again) return;
+        playing[k] = 0;
+        if (k == 'fern') shakeFern();
+      };
+      $('roll').append(b);
+      return [k, b];
+    }),
+  );
   const birdTail = () => grid(9, 5, (p) => p.map(0, 0, ['KWWWWWK..', '.KWWWWK..', '..KWWWK..', '...KWWK..', '....KKK..'], { K, W: '#fffdf5' })),
     tail = () => {
       const c = birdTail();
@@ -785,32 +863,31 @@
     gulls(p, w, b);
     chase(shift(p, 0, b - 145), Math.max(160, w + 40));
     table(p, w, h, b);
-    const out = Math.min(70, Math.max(0, ((w - 132) / 3) | 0)),
-      m = big,
-      y = f - 116 + (DOME - dome);
-    // while the small machine is still flying in, the big one isn't there yet
-    if (dome) {
-      p.r(mx - 2, f - 9, 66, 3, 'rgba(20,10,25,.35)');
-      drawMachine(p.g, mx, y, PALE, {
-        dome,
-        base: 24,
-        lever: m.lever,
-        reels: m.reels,
-        balls: dome < DOME ? m.balls.map((b) => ({ ...b, y: b.y - (DOME - dome) })) : m.balls,
-        drop: m.drop,
-        hot: m.hot,
-        t: m.tick,
-        lit: m.hot ? 'win' : Math.floor(now * 22.5),
-      });
-      gem(p, mx + 24, y - 11, '#ffd93b', '#fff7c2', '#e0a800');
-    }
-    fern(p, Math.min(mx + 90 + out, Math.max(mx + 81, w - 29)), f - 36);
-    const left = shift(p, mx - 28 - out, low);
-    if (!side) mags(left);
-    else mags(shift(p, (mx + 36 + out / 2) | 0, low));
-    const dog = shift(p, mx - 28 + ((out / 2) | 0), low);
-    crested(dog, 90, 155);
-    if (blink(0.45)) for (const x of [95, 101]) dog.r(x, 161, 2, 1, '#d9a79a');
+    const m = big,
+      y = f - 116;
+    p.r(mx - 2, f - 9, 66, 3, 'rgba(20,10,25,.35)');
+    drawMachine(p.g, mx, y, PALE, {
+      dome: DOME,
+      base: 24,
+      lever: m.lever,
+      reels: m.reels,
+      balls: m.balls,
+      drop: m.drop,
+      hot: m.hot,
+      t: m.tick,
+      lit: m.hot ? 'win' : Math.floor(now * 22.5),
+    });
+    gem(p, mx + 24, y - 11, '#ffd93b', '#fff7c2', '#e0a800');
+    const spot = rollSpots(),
+      rustle = playing.fern;
+    fern(p, spot.fern, f - 36, rustle === undefined ? 0 : 1.2 * Math.sin(rustle * 28) * (1 - rustle / ACT.fern.ends));
+    // near the edge of a small screen the stack moves over as it opens, so its cover has somewhere to go
+    const wide = ease(issue.k);
+    mags(shift(p, spot.mags + Math.round(wide * Math.max(0, 15 - spot.mags)), low), wide);
+    dropLeaves(p);
+    const dog = shift(p, spot.dog, low);
+    crested(dog, 90, 155, calm && playing.pup !== undefined ? 0 : playing.pup);
+    if (playing.pup === undefined && blink(0.45)) for (const x of [95, 101]) dog.r(x, 161, 2, 1, '#d9a79a');
     m.ox = mx;
     sparks(shift(p, 0, low), m);
     cv.getContext('2d').drawImage(p0, 0, 0);
@@ -869,7 +946,6 @@
     cv.style.height = h * S + 'px';
     for (const k in kept) if (/^([pb]|h|phome|sky|cl)\d/.test(k)) delete kept[k];
     side = VH < 720 && VW > 800;
-    if (big.state != 'entering') dome = DOME;
     lift = screen == 'roll' ? 8 : 0;
     mx = Math.round(w / 2) - 31;
     homeSpots();
@@ -883,10 +959,13 @@
       m.width = H.mw * S + 'px';
       m.height = (H.mh - 3) * S + 'px';
     }
-    for (const k in props) {
-      const [x, y, a, b] = propBox[k](),
-        o = props[k].style;
-      props[k].hidden = !a;
+    for (const [k, prop, box] of [
+      ...Object.keys(props).map((k) => [k, props[k], propBox]),
+      ...Object.keys(rollProps).map((k) => [k, rollProps[k], rollBox]),
+    ]) {
+      const [x, y, a, b] = box[k](),
+        o = prop.style;
+      prop.hidden = !a;
       o.left = x * S + 'px';
       o.bottom = (h - y - b) * S + 'px';
       o.width = a * S + 'px';
@@ -907,10 +986,12 @@
       if (!rows || calm) m.cv.parentNode.style.cssText = '';
     });
     const L = $('lever').style;
-    L.left = (mx - 2) * S + 'px';
-    L.bottom = (3 + lift) * S + 'px';
-    L.width = 78 * S + 'px';
-    L.height = 113 * S + 'px';
+    // tapping the machine pulls it, and so does a second piece on its right that covers only the lever
+    L.left = mx * S + 'px';
+    L.bottom = (8 + lift) * S + 'px';
+    L.width = 61 * S + 'px';
+    L.height = 108 * S + 'px';
+    $('stick').style.cssText = `left:${(mx + 61) * S}px;bottom:${(45 + lift) * S}px;width:${16 * S}px;height:${46 * S}px`;
   }
 
   // ---------- Five machines ----------
@@ -936,10 +1017,8 @@
     tail.className = 'tail';
     b.append(el('span', '', m.label), tail, cv);
     b.onclick = () => {
-      const from = cv.getBoundingClientRect();
       mood = m;
       go('roll');
-      enter(from);
     };
     $('five').append(b);
     return { cv, strip: strip(m), i };
@@ -954,13 +1033,14 @@
   const bubble = document.createElement('canvas').getContext('2d');
   const birdBox = (z) => {
     BOB = ph ? S : 2 * S;
-    const f = ph ? 16 : 20;
+    const f = ph ? 10 : 12;
     bubble.font = f + 'px ' + getComputedStyle($('five')).fontFamily;
     const text = Math.max(...MACHINES.map((m) => bubble.measureText(m.label).width));
     return { w: Math.ceil(Math.max(text + (ph ? 22 : 28), FLY_W * z)) + GAP, h: Math.ceil(FLY_H * z) + (ph ? 46 : 52) + 2 * BOB + S + 1 };
   };
   // how many spots side by side in each row, from the top down
-  const FLOCKS = { row: [5], five: [3, 2], line: [3], column: [1, 1, 1], corner: [2, 1], pair: [2], stack: [1, 1], one: [1] };
+  // zigzag is for phones: right, left, right, each starting halfway down the one before, so a bubble sits beside the machine above it
+  const FLOCKS = { row: [5], five: [3, 2], line: [3], column: [1, 1, 1], corner: [2, 1], zigzag: [1, 1, 1], pair: [2], stack: [1, 1], one: [1] };
   let sky = null,
     seats = [],
     resting = [];
@@ -975,11 +1055,12 @@
     const fits = (k, z) => {
       const b = birdBox(z),
         l = FLOCKS[k];
+      if (k == 'zigzag') return VW >= 1.5 * b.w + (FLY_W * z) / 2 && 2 * b.h <= room;
       return Math.max(...l) * b.w <= VW && l.length * b.h <= room;
     };
     let kind = 'one',
       z = sizes[sizes.length - 1];
-    pick: for (const set of [ph ? [] : ['row', 'five'], order.slice(0, 3), order.slice(3, 5), ['one']])
+    pick: for (const set of [ph ? [] : ['row', 'five'], ph ? ['column', 'zigzag'] : order.slice(0, 3), order.slice(3, 5), ['one']])
       for (const a of sizes)
         for (const k of set)
           if (fits(k, a)) {
@@ -990,13 +1071,15 @@
     const b = birdBox(z),
       lanes = FLOCKS[kind],
       n = lanes.reduce((a, c) => a + c),
-      tall = Math.max(b.h, room / lanes.length),
-      slack = tall - b.h;
+      zig = kind == 'zigzag',
+      tall = zig ? Math.min(room / 2, b.h + 60) / 2 : Math.max(b.h, room / lanes.length),
+      slack = zig ? 0 : tall - b.h;
     sky = {
       lanes,
       n,
       b,
       tall,
+      zig,
       still: n == 5,
       stay: [0, 6, 9.6, 10.8][n],
       top,
@@ -1004,6 +1087,7 @@
         const q = lanes[lane],
           cw = VW / q,
           free = cw - b.w;
+        if (zig) return { x: lane == 1 ? 0 : VW - b.w, y: top + BOB + tall * lane };
         return {
           x: cw * p + free * (q > 1 || lanes.length == 1 || kind == 'corner' ? 0.5 : [0.12, 0.88, 0.2][lane]),
           y:
@@ -1042,7 +1126,8 @@
     }
   };
   // where bird i is now, or null while it is away. The rightmost spot of a row is reached from the right and the leftmost left
-  // to the left; the others come and go through the top of the sky
+  // to the left; the others come and go through the top of the sky. In a zigzag every bird comes and goes
+  // on its own side, turning around for one of the two, so nobody flies through anybody
   const flight = (i) => {
     const { b, lanes, at, top, tall, stay } = sky;
     if (sky.still) return { ...(i < lanes[0] ? at(0, i) : at(1, i - lanes[0])), busy: false };
@@ -1052,13 +1137,17 @@
       to = at(lane, p),
       above = { x: to.x, y: -b.h - 20 },
       from = p == lanes[lane] - 1 ? { x: VW + 20, y: Math.max(top + BOB + tall * lane, to.y - 24) } : above,
-      away = p ? above : { x: -b.w - 20, y: lane ? to.y : Math.max(top + BOB, to.y - 36) };
+      away = p ? above : { x: -b.w - 20, y: lane ? to.y : Math.max(top + BOB, to.y - 36) },
+      turn = sky.zig && lane != 1;
+    if (turn) away.x = VW + 20;
+    else if (sky.zig) Object.assign(from, { x: -b.w - 20, y: to.y - 24 });
     const e = soft(Math.min(1, t / WING)),
       out = t > stay - WING ? Math.pow((t - stay + WING) / WING, 2) : 0;
     return {
       x: from.x + (to.x - from.x) * e + (away.x - to.x) * out,
       y: from.y + (to.y - from.y) * e + (away.y - to.y) * out,
       busy: e < 1 || out > 0,
+      back: sky.zig && (turn ? out > 0 : e < 1),
     };
   };
   const paintMinis = () =>
@@ -1075,7 +1164,7 @@
         f = step(at && at.busy ? 0.4 : 0.8, 4, i * 0.37),
         p = pen(g);
       g.clearRect(0, 0, FLY_W, FLY_H);
-      flier(p, f, blink(i * 0.21) ? 1 : 0, () =>
+      flier(p, f, blink(i * 0.21) ? 1 : 0, at && at.back, () =>
         drawMachine(g, 0, 33, PALE, {
           base: 0,
           lit: Math.floor(now * 22.5) + i * 4,
@@ -1092,19 +1181,24 @@
     });
 
   // ---------- Going from screen to screen ----------
-  const locked = () => ['rolling', 'entering', 'open'].includes(big.state);
+  const locked = () => ['rolling', 'open'].includes(big.state);
   const lock = () => {
     for (const b of [$('lever'), $('toBook'), ...document.querySelectorAll('.xt')]) b.disabled = locked();
   };
   function show(s) {
-    flying?.remove();
-    flying = null;
     big.state = 'idle';
     big.lever = 0;
     big.bits = [];
     if (s == 'moods') seats = [];
-    if (s == 'roll') restReels();
+    if (s == 'roll') {
+      restReels();
+      issue.open = false;
+      issue.k = 0;
+      rollProps.mags.setAttribute('aria-expanded', false);
+      leaves = [];
+    }
     screen = s;
+    document.body.dataset.screen = s;
     for (const k of ['home', 'moods', 'roll']) $(k).hidden = k != s;
     $('back').hidden = s == 'home';
     $('bar').classList.toggle('low', s == 'home');
@@ -1130,40 +1224,6 @@
       for (let i = 0; i < 6; i++) p.r((i * 1.6) | 0, i, 2, 11 - 2 * i, K);
     }),
   );
-
-  // The small machine leaves its bird and grows into the big one, then the glass dome rises.
-  let flying = null,
-    path = null;
-  function enter(from) {
-    if (calm) return;
-    const q = +document.body.style.zoom || 1,
-      z = from.width / FLY_W / q,
-      f = h - lift - 92,
-      c = (flying = grid(MACHINE_W, 84, (p) => drawMachine(p.g, 0, 0, PALE, { base: 24, reels: big.reels })));
-    path = { t: 0, x: from.left / q - mx * S, y: from.top / q + 33 * z - f * S, z: z / S };
-    c.className = 'flying';
-    c.style.cssText = `left:${mx * S}px;top:${f * S}px;width:${MACHINE_W * S}px`;
-    $('roll').append(c);
-    big.state = 'entering';
-    dome = 0;
-    lock();
-    flyIn(0);
-  }
-  const flyIn = (dt) => {
-    path.t += dt;
-    const k = Math.min(1, Math.round((path.t / 0.45) * 8) / 8);
-    if (k < 1) {
-      flying.style.transform = `translate(${path.x * (1 - k)}px,${path.y * (1 - k)}px) scale(${path.z + (1 - path.z) * k})`;
-      return;
-    }
-    flying?.remove();
-    flying = null;
-    dome = Math.min(DOME, Math.max(8, Math.round((DOME * (path.t - 0.45)) / 0.35)));
-    if (dome == DOME) {
-      big.state = 'idle';
-      lock();
-    }
-  };
 
   // ---------- Hearts and the note card ----------
   // Her page never names the tiers, it only shows their colours.
@@ -1201,7 +1261,7 @@
     lock();
     $('live').textContent = 'Rolling';
   };
-  $('lever').onclick = start;
+  $('lever').onclick = $('stick').onclick = start;
   // Opens over the machine after a pull, or over the almanac when a card there is tapped.
   function showNote(n, foot, pulled) {
     const veil = el('dialog', pulled ? 'veil' : 'veil still'),
@@ -1283,10 +1343,10 @@
       p.r(0, 0, 104, 132, '#d9455f');
       p.r(0, 0, 104, 37, '#fff');
       p.g.fillStyle = '#d9455f';
-      p.g.font = '18px Pixel';
-      p.g.textAlign = 'center';
-      p.g.fillText('my love', 52, 15, 96);
-      p.g.fillText('dictionary', 52, 31, 96);
+      p.g.font = '12px "Minecraft Standard"';
+      // whole-number positions keep every dot of the letters on whole pixels
+      p.g.fillText('my love', 52 - (p.g.measureText('my love').width >> 1), 15);
+      p.g.fillText('dictionary', 52 - (p.g.measureText('dictionary').width >> 1), 33);
       const d = p.g.getImageData(0, 0, 104, 37);
       for (let i = 0; i < d.data.length; i += 4) {
         const on = d.data[i + 1] < 150;
@@ -1384,9 +1444,12 @@
       );
     return d;
   };
+  // tapping the tab of the category that is already open puts its found notes first, and tapping it again puts them back
+  let foundFirst = null;
   function drawPage({ k, tiers, cards }) {
     const favs = k < 0,
-      list = favs ? favorites() : HOLDERS[k].live;
+      live = favs ? favorites() : HOLDERS[k].live,
+      list = !favs && foundFirst == k ? [...live.filter(has), ...live.filter((n) => !has(n))] : live;
     tiers.replaceChildren(
       ...TIERS.map((t, i) => {
         const l = list.filter((n) => n.tier == t),
@@ -1522,7 +1585,7 @@
     heartTab.append(c);
   }
   heartTab.onclick = () => turnTo(-1);
-  document.fonts.load('24px Pixel').then(() => $('cover').prepend(coverArt()));
+  document.fonts.load('12px "Minecraft Standard"').then(() => $('cover').prepend(coverArt()));
   $('tabs').replaceChildren(
     heartTab,
     ...HOLDERS.map((m, i) => {
@@ -1531,12 +1594,22 @@
       c.style.width = '33px';
       b.type = 'button';
       b.append(c, m.plate);
-      b.onclick = () => turnTo(i);
+      b.onclick = () => {
+        const again = tab == i && !finding(),
+          { page } = pages[i + 1];
+        turnTo(i);
+        if (!again) return;
+        foundFirst = foundFirst == i ? null : i;
+        drawPage(pages[i + 1]);
+        page.scrollTop = 0;
+        $('order').textContent = foundFirst == i ? 'found notes first' : 'back in number order';
+      };
       return b;
     }),
   );
   $('toBook').onclick = () => {
-    only = null;
+    only = foundFirst = null;
+    $('order').textContent = '';
     $('find').value = '';
     search();
     $('book').showModal();
@@ -1611,7 +1684,7 @@
       last = ms;
       for (const k in playing) if ((playing[k] += dt) > ACT[k].ends) delete playing[k];
       if (big.state != 'open') {
-        if (big.state == 'entering') flyIn(dt);
+        if (screen == 'roll') playRoll(dt);
         if (!calm) {
           now = (now + dt) % (LOOP * 60);
           if (screen == 'moods' && sky && rows) flyOn(dt);

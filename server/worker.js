@@ -61,7 +61,7 @@ export default {
       return new Response("Not allowed", { status: 405, headers: HEADERS });
     }
 
-    if (!["", "notes.js", "join.js", "sprites.js", "art.js", "game.js"].includes(file)) return new Response("Not found", { status: 404, headers: HEADERS });
+    if (!["", "styles.css", "MinecraftStandard.otf", "notes.js", "join.js", "sprites.js", "art.js", "game.js"].includes(file)) return new Response("Not found", { status: 404, headers: HEADERS });
     const page = await env.ASSETS.fetch(new Request(`${url.origin}/${file}`, { headers: request.headers }));
     const out = new Response(page.body, page);
     for (const [k, v] of Object.entries(HEADERS)) out.headers.set(k, v);

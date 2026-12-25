@@ -43,7 +43,7 @@ const gem = (p, x, y, c, l, d) =>
     ],
     { K, C: c, L: l, D: d },
   );
-const fern = (p, x, y) => {
+const fern = (p, x, y, shake = 0) => {
   [
     [-13, -12],
     [-9, -22],
@@ -57,7 +57,7 @@ const fern = (p, x, y) => {
       [0, i % 2 ? '#58b368' : '#3c944e'],
     ])
       for (let k = 0; k <= 1; k += 0.04) {
-        const X = x + dx * k + 2.4 * k * k * wave(4, i * 0.05),
+        const X = x + dx * k + 2.4 * k * k * (wave(4, i * 0.05) + shake),
           Y = y + dy * Math.sin(k * 1.9) + k * k * 8;
         p.r(Math.round(X) - 1, Math.round(Y) + o, 3, 1, c);
         if (Math.round(k * 25) % 3 == 0) p.r(Math.round(X) - 3, Math.round(Y) + 1 + o, 7, 1, c);
@@ -131,8 +131,8 @@ const chase = (p, span = 160) => {
     else p.r(b - 5, 88, 2, 2, '#e9eef5');
   }
 };
-// Stack of magazines, with the how-to issue on top
-const mags = (p) => {
+// Stack of magazines, with the how-to issue on top. open goes from 0, shut, to 1, its cover all the way over
+const mags = (p, open = 0) => {
   [
     [2, 177, '#6fc3df'],
     [4, 173, '#f7a6c0'],
@@ -142,18 +142,48 @@ const mags = (p) => {
     p.r(x + 1, y + 1, 23, 2, c);
     p.r(x + 1, y + 4, 23, 1, '#d8cfc0');
   });
-  p.box(3, 143, 21, 27, '#d9455f');
-  p.r(4, 144, 19, 6, '#fff');
-  p.r(6, 146, 3, 2, '#d9455f');
-  p.r(10, 146, 3, 2, '#d9455f');
-  p.r(14, 146, 3, 2, '#d9455f');
-  p.r(18, 146, 3, 2, '#d9455f');
-  // big "10" on the cover, and a cracked heart
-  p.map(6, 152, ['.##..###.', '###..#.#.', '.##..#.#.', '.##..#.#.', '.##..#.#.', '####.###.'], { '#': '#ffe28a' });
-  p.map(15, 160, ['WW.WW', 'WWKWW', '.WKW.', '..W..'], { W: '#fff', K: '#7a1f33' });
-  p.r(6, 161, 7, 1, '#ffc2cc');
-  p.r(6, 164, 6, 1, '#ffc2cc');
-  p.r(6, 167, 8, 1, '#ffc2cc');
+  const cover = keep('issue', () =>
+    grid(21, 27, (q) => {
+      q.box(0, 0, 21, 27, '#d9455f');
+      q.r(1, 1, 19, 6, '#fff');
+      q.r(3, 3, 3, 2, '#d9455f');
+      q.r(7, 3, 3, 2, '#d9455f');
+      q.r(11, 3, 3, 2, '#d9455f');
+      q.r(15, 3, 3, 2, '#d9455f');
+      // big "10" on the cover, and a cracked heart
+      q.map(3, 9, ['.##..###.', '###..#.#.', '.##..#.#.', '.##..#.#.', '.##..#.#.', '####.###.'], { '#': '#ffe28a' });
+      q.map(12, 17, ['WW.WW', 'WWKWW', '.WKW.', '..W..'], { W: '#fff', K: '#7a1f33' });
+      q.r(3, 18, 7, 1, '#ffc2cc');
+      q.r(3, 21, 6, 1, '#ffc2cc');
+      q.r(3, 24, 8, 1, '#ffc2cc');
+    }),
+  );
+  if (open <= 0) return p.img(cover, 3, 143);
+  // the first page, then the cover swinging over to the left
+  p.box(3, 143, 21, 27, '#fffdf5');
+  p.r(7, 146, 13, 2, '#d9455f');
+  p.box(7, 150, 13, 9, '#8fd0f2');
+  p.map(11, 152, ['R.R', 'RRR', '.R.'], { R: '#d9455f' });
+  for (const [y, n] of [
+    [161, 13],
+    [163, 10],
+    [165, 12],
+  ])
+    p.r(7, y, n, 1, '#b9ab8a');
+  const c = Math.cos(open * 2.55),
+    s = Math.sin(open * 2.55),
+    n = Math.max(1, Math.round(Math.abs(c) * 20));
+  for (let j = 0; j <= n; j++) {
+    const at = 3 + (c > 0 ? j : -j),
+      y = 143 - Math.round((j / n) * s * 4);
+    const strip = Math.round((j / n) * 20);
+    if (c > 0) p.img(keep('issue' + strip, () => grid(1, 27, (q) => q.g.drawImage(cover, -strip, 0))), at, y);
+    else {
+      p.r(at, y, 1, 27, K);
+      if (j && j < n) p.r(at, y + 1, 1, 25, '#f1e6cc');
+      if (j > 2 && j < n - 2) for (const o of [6, 10, 14, 18]) p.r(at, y + o, 1, 1, '#b9ab8a');
+    }
+  }
 };
 // Small pixel lettering
 const F3 = {
@@ -182,8 +212,11 @@ const text = (p, x, y, t, c, k = 1, gap = 1) => {
   }
 };
 // Chinese Crested puppy: big ears with long wisps, a white crest, bare pink-grey body, tufted feet and tail
-const crested = (p, x, y) => {
-  const up = step(0.8, 2);
+// t: seconds since it was petted. It wags fast, hops a little and shuts its eyes, happy
+const crested = (p, x, y, t) => {
+  const glad = t !== undefined,
+    up = glad ? Math.floor(t * 12) % 2 : step(0.8, 2);
+  if (glad) y -= Math.abs(Math.round(Math.sin(t * 13)));
   p.map(
     x,
     y,
@@ -224,6 +257,14 @@ const crested = (p, x, y) => {
       Y: '#ffd45e',
     },
   );
+  if (glad)
+    for (const o of [4, 10]) {
+      p.r(x + o, y + 6, 4, 2, '#d9a79a');
+      p.r(x + o + 1, y + 6, 2, 1, K);
+      p.r(x + o, y + 7, 1, 1, K);
+      p.r(x + o + 3, y + 7, 1, 1, K);
+    }
+  if (glad) p.r(x + 8, y + 10, 2, 3, '#ee6a80');
   p.map(x + 14, y + 12 - up, up ? ['.KK.', 'KWWK', 'KWGK', 'KWK.', 'KK..'] : ['..KK', '.KWWK', 'KWGK', 'KWK.'], { K, W: '#fffaf0', G: '#d9cdbf' });
 };
 
@@ -1221,6 +1262,9 @@ const ACT = {
   cards: { ends: 2.4, again: 0.3 },
   dog: { ends: 2.4, again: 0.5 },
   diamond: { ends: 1.3, again: 0.3 },
+  // on the pull screen
+  pup: { ends: 2.4, again: 0.5 },
+  fern: { ends: 0.9, again: 0.2 },
 };
 // how high a thing is after hops of [seconds, height], and whether it is just touching down
 const hops = (t, list) => {
@@ -2075,7 +2119,16 @@ const gull = (f, shut) =>
   });
 const FLY_W = 74;
 const FLY_H = 96;
-const flier = (p, f, shut, machine) => {
+const mirrored = (c) => {
+  const m = document.createElement('canvas'),
+    g = m.getContext('2d');
+  m.width = c.width;
+  m.height = c.height;
+  g.scale(-1, 1);
+  g.drawImage(c, -c.width, 0);
+  return m;
+};
+const flier = (p, f, shut, back, machine) => {
   for (const [a, b, c, d] of [
     [23, 27, 6, 49],
     [33, 27, 53, 49],
@@ -2087,7 +2140,7 @@ const flier = (p, f, shut, machine) => {
   machine();
   for (const x of [4, 52]) p.box(x, 46, 5, 5, '#f4d9a0');
   p.g.drawImage(
-    keep('gull' + f + shut, () => gull(f, shut)),
+    back ? keep('gullback' + f + shut, () => mirrored(gull(f, shut))) : keep('gull' + f + shut, () => gull(f, shut)),
     1,
     0,
   );

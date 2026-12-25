@@ -27,7 +27,7 @@ if (!existsSync("secrets.json")) {
 const { HER_KEY, TEST_KEY } = JSON.parse(readFileSync("secrets.json", "utf8"));
 
 mkdirSync("public", { recursive: true });
-for (const f of ["index.html", "notes.js", "join.js", "sprites.js", "art.js", "game.js"]) copyFileSync(f, `public/${f}`);
+for (const f of ["index.html", "styles.css", "MinecraftStandard.otf", "notes.js", "join.js", "sprites.js", "art.js", "game.js"]) copyFileSync(f, `public/${f}`);
 
 const show = base => console.log(`\nHer link (save this for her):\n  ${base}/${HER_KEY}/\n\nYour testing link (separate almanac):\n  ${base}/${TEST_KEY}/\n`);
 const wrangler = (args, env) => spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", ...args], { stdio: "inherit", env: { ...process.env, ...env } }).status ?? 1;
