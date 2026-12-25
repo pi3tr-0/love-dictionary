@@ -6,7 +6,7 @@ import { $ } from './helpers.js';
 // On the real site (address ends in /<long key>/) the server keeps the list, so every
 // device shows the same almanac. Anywhere else it stays in this browser.
 // "unsent" holds notes found while offline until the server has them.
-export const ONLINE = /^\/[\w-]{30,}\/$/.test(location.pathname);
+export const ONLINE = /^\/[\w-]{20,}\/$/.test(location.pathname);
 const KEY = 'love-gacha-2' + (ONLINE ? location.pathname : '');
 // "favs" are the notes she hearted. unsentFavs holds hearts added (true) or removed (false).
 export let saved = { got: [], unsent: [], favs: [], unsentFavs: {}, x: START_WITH_X };

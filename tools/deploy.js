@@ -27,6 +27,11 @@ if (!existsSync("secrets.json")) {
   writeFileSync("secrets.json", JSON.stringify({ HER_KEY: key(), TEST_KEY: key() }, null, 2) + "\n");
 }
 const { HER_KEY, TEST_KEY } = JSON.parse(readFileSync("secrets.json", "utf8"));
+// The site only saves her notes online when the key is this long (see scripts/game/collection.js).
+if (HER_KEY === TEST_KEY || ![HER_KEY, TEST_KEY].every(key => /^[\w-]{20,}$/.test(key))) {
+  console.error("\nNothing was put online. The two keys in secrets.json have to be different, and each needs at least 20 letters, numbers or dashes, with no spaces.\n");
+  process.exit(1);
+}
 
 const show = base => console.log(`\nHer link (save this for her):\n  ${base}/${HER_KEY}/\n\nYour testing link (separate almanac):\n  ${base}/${TEST_KEY}/\n`);
 const wrangler = (args, env) => spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", ...args], { stdio: "inherit", env: { ...process.env, ...env } }).status ?? 1;
