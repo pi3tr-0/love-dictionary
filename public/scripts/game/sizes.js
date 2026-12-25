@@ -7,9 +7,10 @@ import { state } from './state.js';
 
 // w and h are the window in art pixels, and S is how many page pixels one of those is wide.
 // mx is the left edge of the big machine, and lift is how far it stands above the bottom.
+// roomy means the machine shares the home screen's table, which phones and tablets have no room for.
 // rows means the birds don't all fit side by side, and side means a low, wide window
 export const S = 3;
-export let w = 132, h = 186, side = false, rows = false, mx = 28, lift = 0;
+export let w = 132, h = 186, side = false, rows = false, roomy = false, mx = 28, lift = 0;
 // where things stand on the home screen
 export let H = {};
 const homeSpots = () => {
@@ -125,9 +126,11 @@ export const measure = () => {
   w = Math.ceil(VW / S);
   h = Math.ceil(VH / S);
   side = VH < 720 && VW > 800;
-  lift = state.screen == 'roll' ? 8 : 0;
   mx = Math.round(w / 2) - 31;
   homeSpots();
+  roomy = w > 300;
+  // on the shared table it stands where the open magazine would end
+  lift = state.screen != 'roll' ? 0 : roomy ? h - H.my - H.mh : 8;
   ph = VW <= 600;
   rows = VW - 16 < 5 * birdBox(S).w;
   roadSpots(ph ? 2 : 3);

@@ -6,14 +6,19 @@ export const ACT = {
   ball: { ends: 1.75, again: 0.66 },
   cheers: { ends: 1.25, again: 1.25 },
   tickets: { ends: 1.35, again: 1.35 },
-  mags: { ends: 2.1, again: 2.1 },
   cards: { ends: 2.4, again: 0.3 },
   dog: { ends: 2.4, again: 0.5 },
   diamond: { ends: 1.3, again: 0.3 },
+  pad: { ends: 2.7, again: 2.7 },
   // on the pull screen
   pup: { ends: 2.4, again: 0.5 },
+  // on both
   fern: { ends: 0.9, again: 0.2 },
 };
+// the magazine stays open until it is tapped again. k is how far open it is
+export const issue = { open: false, k: 0 };
+// a tapped plant shakes, less and less
+export const rustle = () => (playing.fern === undefined ? 0 : Math.sin(playing.fern * 28) * (1 - playing.fern / ACT.fern.ends));
 // how high a thing is after hops of [seconds, height], and whether it is just touching down
 export const hops = (t, list) => {
   if (t === undefined) return { up: 0 };

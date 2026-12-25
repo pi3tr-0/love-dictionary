@@ -1,4 +1,4 @@
-// The scene behind the big machine: the Manhattan Bridge at any size, its train and gulls, and the table.
+// The scene behind the big machine: the Manhattan Bridge at any size, with its train and gulls.
 // b is the top of the table.
 
 import { now, step, wave } from './clock.js';
@@ -85,10 +85,4 @@ export const gulls = (p, w, b) => {
     const f = [0, 1, 2, 1][step(0.8, 4, i * 0.3)];
     p.img(ART.gull[f], x + dx, y + dy + Math.round(1.5 * wave(3, i * 0.3)));
   }
-};
-export const table = (p, w, h, b) => {
-  p.r(0, b, w, h - b, '#8a5c38'); p.r(0, b, w, 1, K); p.r(0, b + 1, w, 2, '#b98252');
-  for (let y = b + 10; y < h - 6; y += 8) p.r(0, y, w, 1, '#744a2b');
-  p.r(0, h - 6, w, 1, K);
-  p.r(0, h - 5, w, 5, '#5e3a20');
 };

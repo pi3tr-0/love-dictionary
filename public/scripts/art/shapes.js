@@ -1,22 +1,36 @@
 // Helpers for drawing on a canvas with whole pixels.
 
-export const INK = '#1d0f1a';
+// the ink color of every outline, and the shadow things cast on a table
+export const K = '#1d0f1a', SHADOW = 'rgba(20,10,25,.35)';
 
-export function grid(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  // box with one-pixel cut corners and an ink outline
-  const box = (x, y, w, h, col, line = INK) => { r(x + 1, y, w - 2, h, line); r(x, y + 1, w, h - 2, line); r(x + 1, y + 1, w - 2, h - 2, col); };
-  const map = (x, y, rows, pal) => rows.forEach((row, j) => [...row].forEach((ch, i) => pal[ch] && r(x + i, y + j, 1, 1, pal[ch])));
-  const img = (c, x, y) => g.drawImage(c, x, y);
-  draw({ r, box, map, img, g });
+// Everything is drawn with a pen: r a filled box, box one with cut corners and an ink outline, map rows of letters that
+// pick their colors from pal, img a picture, cut a piece of one. x0 and y0 are where the pen starts counting from
+export const pen = (g, x0 = 0, y0 = 0) => {
+  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x0 + x, y0 + y, w, h); };
+  return {
+    g,
+    x0,
+    y0,
+    r,
+    box: (x, y, w, h, c) => { r(x + 1, y, w - 2, h, K); r(x, y + 1, w, h - 2, K); r(x + 1, y + 1, w - 2, h - 2, c); },
+    map: (x, y, rows, pal) => rows.forEach((row, j) => [...row].forEach((ch, i) => pal[ch] && r(x + i, y + j, 1, 1, pal[ch]))),
+    img: (c, x, y) => g.drawImage(c, x0 + x, y0 + y),
+    cut: (c, u, v, w, h, x, y) => g.drawImage(c, u, v, w, h, x0 + x, y0 + y, w, h),
+  };
+};
+// the same pen, counting from dx, dy further on
+export const shift = (p, dx, dy) => pen(p.g, p.x0 + dx, p.y0 + dy);
+// a new canvas with something drawn on it
+export const grid = (w, h, draw) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(pen(c.getContext('2d')));
   return c;
-}
+};
 
 export const kept = {};
 export const keep = (key, make) => (kept[key] ??= make());
-export const K = INK;
 export const line = (p, x0, y0, x1, y1, c) => {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) p.r(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), 1, 1, c);
@@ -53,19 +67,8 @@ export const part = (w, h, draw, ink = K) => {
     p.g.drawImage(c, 0, 0);
   });
 };
-export const shift = (p, dx, dy) => ({
-  g: p.g,
-  r: (x, y, ...a) => p.r(x + dx, y + dy, ...a),
-  img: (c, x, y) => p.g.drawImage(c, x + dx, y + dy),
-  box: (x, y, ...a) => p.box(x + dx, y + dy, ...a),
-  map: (x, y, ...a) => p.map(x + dx, y + dy, ...a),
-});
-export const pen = (g) => ({
-  r: (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); },
-  box(x, y, w, h, c) {
-    this.r(x + 1, y, w - 2, h, K);
-    this.r(x, y + 1, w, h - 2, K);
-    this.r(x + 1, y + 1, w - 2, h - 2, c);
-  },
-  g,
-});
+// always the same number between 0 and 1 for the same i and k, for things that only have to look random
+export const rnd = (i, k) => {
+  const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};

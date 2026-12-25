@@ -7,7 +7,7 @@ import { grid } from './shapes.js';
 const POSES = {
   // home screen
   couple: 1, 'her-face': 2, 'his-face': 4, taxi: 1, 'plant-pot': 1, basketball: 1, coke: 1, 'diet-coke': 1, magazines: 1,
-  'magazine-page': 1, 'ticket-orange': 15, 'ticket-white': 12, cards: 1, notepad: 1, dog: 3, 'dog-tail': 9,
+  'magazine-page': 1, 'ticket-orange': 15, 'ticket-white': 12, cards: 1, notepad: 2, pen: 1, dog: 3, 'dog-tail': 9,
   // sunset road
   motorcycle: 4, bird: 8,
   // pull screen

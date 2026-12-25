@@ -108,6 +108,8 @@ body:not([data-screen="home"]) #testing { display: none; }
 
 /* things on the table that can be tapped, and what the cards say */
 .prop { position: fixed; z-index: 0; }
+/* an open cover reaches out to the left, and a tap there closes the magazine too */
+.thing[aria-expanded="true"] { box-sizing: content-box; margin-left: -54px; padding: 0 0 0 54px; }
 .shout { position: fixed; z-index: 2; display: grid; justify-items: center; transform: translateX(-50%); pointer-events: none; }
 .shout > * { animation: hop 0.22s steps(1); }
 .shout span { color: var(--navy); font-size: 14px; line-height: 28px; }

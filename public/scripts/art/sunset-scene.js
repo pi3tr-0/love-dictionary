@@ -2,13 +2,9 @@
 
 import { now, step, wave } from './clock.js';
 import { ART } from './pictures.js';
-import { grid, K, keep, line } from './shapes.js';
+import { grid, K, keep, line, rnd } from './shapes.js';
 
 const SKY = ['#5f3a96', '#8a3fa0', '#b8459f', '#e2509a', '#ff5f86', '#ff7364', '#ff8d52', '#ffad5c', '#ffc97c'];
-const rnd = (i, k) => {
-  const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
-  return v - Math.floor(v);
-};
 // one row of clouds, 320 wide, that wraps around: puffy tops, flat undersides and long thin tails
 const cloudRow = (seed, n, tall, [top, mid, low]) =>
   grid(320, tall + 8, (p) => {
@@ -101,14 +97,11 @@ export const sunsetRoad = (p, w, h, { F, bx, sx, sr }) => {
 };
 export const FLY_W = 74;
 export const FLY_H = 96;
-const mirrored = (c) => {
-  const m = document.createElement('canvas'), g = m.getContext('2d');
-  m.width = c.width;
-  m.height = c.height;
-  g.scale(-1, 1);
-  g.drawImage(c, -c.width, 0);
-  return m;
-};
+const mirrored = (c) =>
+  grid(c.width, c.height, (p) => {
+    p.g.scale(-1, 1);
+    p.img(c, -c.width, 0);
+  });
 // a gull that carries one machine. Its poses: wings up, level, down, level, then the same four with its eyes shut
 export const flier = (p, f, shut, back, machine) => {
   for (const [a, b, c, d] of [[23, 27, 6, 49], [33, 27, 53, 49]]) {

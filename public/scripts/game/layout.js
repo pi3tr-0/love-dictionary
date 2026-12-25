@@ -5,7 +5,7 @@ import { FLY_H, FLY_W } from '../art/sunset-scene.js';
 import { air, minis } from './birds.js';
 import { $, calm } from './helpers.js';
 import { propBox, props, rollBox, rollProps, shout } from './scenery.js';
-import { birdBox, h, H, lift, measure, mx, ph, rows, S, VH, VW, w } from './sizes.js';
+import { birdBox, H, h, lift, measure, mx, ph, roomy, rows, S, VH, VW, w } from './sizes.js';
 
 export function layout() {
   measure();
@@ -23,11 +23,12 @@ export function layout() {
     m.width = H.mw * S + 'px';
     m.height = (H.mh - 3) * S + 'px';
   }
-  for (const [k, prop, box] of [
-    ...Object.keys(props).map((k) => [k, props[k], propBox]),
-    ...Object.keys(rollProps).map((k) => [k, rollProps[k], rollBox]),
+  for (const [prop, [x, y, a, b]] of [
+    ...Object.entries(props.home).map(([k, b]) => [b, propBox[k]()]),
+    ...Object.entries(props.roll).map(([k, b]) => [b, roomy ? propBox[k]() : [0, 0, 0, 0]]),
+    ...Object.entries(rollProps).map(([k, b]) => [b, roomy ? [0, 0, 0, 0] : rollBox[k]()]),
   ]) {
-    const [x, y, a, b] = box[k](), o = prop.style;
+    const o = prop.style;
     prop.hidden = !a;
     o.left = x * S + 'px';
     o.bottom = (h - y - b) * S + 'px';

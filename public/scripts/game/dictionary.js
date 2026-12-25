@@ -2,7 +2,7 @@
 
 import { artReady } from '../art/pictures.js';
 import { crested, TEN } from '../art/props.js';
-import { disc, grid, INK } from '../art/shapes.js';
+import { disc, grid, K } from '../art/shapes.js';
 import { capsule, symbol } from '../art/sprites.js';
 import { faved, got, saved } from './collection.js';
 import { COLOR_NAME, heart, heartArt } from './hearts.js';
@@ -195,7 +195,7 @@ const clearFind = () => {
   $('find').value = '';
   search();
 };
-$('findClear').append(grid(7, 7, (p) => p.map(0, 0, ['KK...KK', 'KKK.KKK', '.KKKKK.', '..KKK..', '.KKKKK.', 'KKK.KKK', 'KK...KK'], { K: INK })));
+$('findClear').append(grid(7, 7, (p) => p.map(0, 0, ['KK...KK', 'KKK.KKK', '.KKKKK.', '..KKK..', '.KKKKK.', 'KKK.KKK', 'KK...KK'], { K })));
 $('find').oninput = search;
 $('findClear').onclick = () => {
   clearFind();

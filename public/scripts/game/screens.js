@@ -22,10 +22,8 @@ export function show(s) {
   big.bits = [];
   big.drop = big.hot = null;
   if (s == 'moods') leaveSeats();
-  if (s == 'roll') {
-    restReels();
-    tidyUp();
-  }
+  if (s == 'roll') restReels();
+  tidyUp();
   state.screen = s;
   document.body.dataset.screen = s;
   for (const k of ['home', 'moods', 'roll']) $(k).hidden = k != s;

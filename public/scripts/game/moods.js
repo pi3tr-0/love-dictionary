@@ -1,9 +1,9 @@
 // The notes and machines from notes.js, ready to play with.
 
 import { MACHINES, NOTES, X } from '../../notes.js';
+import { joinNotes } from '../join-notes.js';
 import { saved } from './collection.js';
 import { complain } from './mistakes.js';
-import { joinNotes } from '../join-notes.js';
 
 const mistakes = joinNotes(NOTES, MACHINES);
 if (mistakes.length) complain(mistakes);

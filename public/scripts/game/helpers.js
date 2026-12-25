@@ -1,5 +1,7 @@
 // Small helpers used all over the game.
 
+import { grid } from '../art/shapes.js';
+
 export const $ = (id) => document.getElementById(id),
   el = (tag, cls, text) => {
     const e = document.createElement(tag);
@@ -19,10 +21,4 @@ export const shuffle = (list) => {
   }
   return a;
 };
-export const copy = (c) => {
-  const k = el('canvas');
-  k.width = c.width;
-  k.height = c.height;
-  k.getContext('2d').drawImage(c, 0, 0);
-  return k;
-};
+export const copy = (c) => grid(c.width, c.height, (p) => p.img(c, 0, 0));

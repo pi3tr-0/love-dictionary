@@ -2,7 +2,7 @@
 
 import { blink, now, step, wave } from './clock.js';
 import { ART } from './pictures.js';
-import { grid, K, keep } from './shapes.js';
+import { K } from './shapes.js';
 
 export const gem = (p, x, y, c, l, d) =>
   p.map(x, y, [
@@ -18,15 +18,20 @@ export const gem = (p, x, y, c, l, d) =>
     '.....KDK.....',
     '......K......',
   ], { K, C: c, L: l, D: d });
-export const fern = (p, x, y, shake = 0) => {
-  [[-13, -12], [-9, -22], [-3, -27], [4, -26], [10, -20], [13, -10]].forEach(([dx, dy], i) => {
+// The fronds of a plant, each from x, y out to a tip. They sway a little all the time, and more with shake.
+// fine is how many steps a frond takes, and leaf(X, Y, n, k, c) draws the leaves at step n
+export const fronds = (p, x, y, tips, { fine, bend, drop, shake }, leaf) =>
+  tips.forEach(([dx, dy], i) => {
     for (const [o, c] of [[1, '#1f5c33'], [0, i % 2 ? '#58b368' : '#3c944e']])
-      for (let k = 0; k <= 1; k += 0.04) {
-        const X = x + dx * k + 2.4 * k * k * (wave(4, i * 0.05) + shake), Y = y + dy * Math.sin(k * 1.9) + k * k * 8;
-        p.r(Math.round(X) - 1, Math.round(Y) + o, 3, 1, c);
-        if (Math.round(k * 25) % 3 == 0) p.r(Math.round(X) - 3, Math.round(Y) + 1 + o, 7, 1, c);
+      for (let k = 0; k <= 1; k += 1 / fine) {
+        const X = Math.round(x + dx * k + bend * k * k * (wave(4, i * 0.05) + shake)), Y = Math.round(y + dy * Math.sin(k * 1.9) + k * k * drop);
+        p.r(X - 1, Y + o, 3, 1, c);
+        leaf(X, Y + 1 + o, Math.round(k * fine), k, c);
       }
   });
+export const fern = (p, x, y, shake) => {
+  const tips = [[-13, -12], [-9, -22], [-3, -27], [4, -26], [10, -20], [13, -10]];
+  fronds(p, x, y, tips, { fine: 25, bend: 2.4, drop: 8, shake }, (X, Y, n, k, c) => { if (n % 3 == 0) p.r(X - 3, Y, 7, 1, c); });
   p.box(x - 8, y, 17, 5, '#e0894f');
   p.box(x - 6, y + 4, 13, 12, '#c96f3b');
   p.r(x + 3, y + 5, 3, 10, '#96491f');
@@ -45,24 +50,28 @@ export const chase = (p, span = 160) => {
 };
 // the big "10" on the magazine's cover
 export const TEN = ['.##..###.', '###..#.#.', '.##..#.#.', '.##..#.#.', '.##..#.#.', '####.###.'];
-// Stack of magazines, with the how-to issue on top. open goes from 0, shut, to 1, its cover all the way over
-export const mags = (p, open = 0) => {
+// The "10" magazine's cover swinging over to the left, up to its first page. open goes from 0, shut, to 1, all the way over.
+// x, y, w and h are where the cover lies and lift how far it comes up. col(u, at, up) draws the cover's column u,
+// and inside(at, up, j, n) draws the back of it, j columns from the fold
+export const swing = (p, open, page, [x, y, w, h], lift, col, inside) => {
+  p.img(page, x, y);
+  const a = open * 2.55, c = Math.cos(a), s = Math.sin(a), n = Math.max(1, Math.round(Math.abs(c) * w));
+  for (let j = 0; j <= n; j++) {
+    const d = j / n, at = x + (c > 0 ? j : -j), up = y - Math.round(d * s * lift);
+    if (c > 0) { col(Math.round(d * w), at, up); continue; }
+    p.r(at, up, 1, h, K);
+    if (j && j < n) inside(at, up, j, n);
+  }
+};
+// a small stack of magazines with the "10" one on top
+export const mags = (p, open) => {
   const cover = ART['small-cover'][0];
   p.img(ART['small-magazines'][0], 1, 169);
   if (open <= 0) return p.img(cover, 3, 143);
-  // the first page, then the cover swinging over to the left
-  p.img(ART['small-page'][0], 3, 143);
-  const c = Math.cos(open * 2.55), s = Math.sin(open * 2.55), n = Math.max(1, Math.round(Math.abs(c) * 20));
-  for (let j = 0; j <= n; j++) {
-    const at = 3 + (c > 0 ? j : -j), y = 143 - Math.round((j / n) * s * 4);
-    const strip = Math.round((j / n) * 20);
-    if (c > 0) p.img(keep('issue' + strip, () => grid(1, 27, (q) => q.g.drawImage(cover, -strip, 0))), at, y);
-    else {
-      p.r(at, y, 1, 27, K);
-      if (j && j < n) p.r(at, y + 1, 1, 25, '#f1e6cc');
-      if (j > 2 && j < n - 2) for (const o of [6, 10, 14, 18]) p.r(at, y + o, 1, 1, '#b9ab8a');
-    }
-  }
+  swing(p, open, ART['small-page'][0], [3, 143, 20, 27], 4, (u, at, up) => p.cut(cover, u, 0, 1, 27, at, up), (at, up, j, n) => {
+    p.r(at, up + 1, 1, 25, '#f1e6cc');
+    if (j > 2 && j < n - 2) for (const o of [6, 10, 14, 18]) p.r(at, up + o, 1, 1, '#b9ab8a');
+  });
 };
 // Chinese Crested puppy: big ears with long wisps, a white crest, bare pink-grey body, tufted feet and tail
 // t: seconds since it was petted. It wags fast, hops a little and shuts its eyes, happy
