@@ -271,7 +271,7 @@
     m.stopAt = 0.24 + m.spins[2].len;
     m.dropAt = m.stopAt + (note.tier == 'mythical' ? 1.3 : won ? 0.8 : 0.1);
   }
-  // one tick of the machine, 24 a second. Ends by opening the note
+  // one tick of the machine, 24 a second. Ends with the capsule in the tray, waiting for a second tap
   function advance(m) {
     m.tick++;
     if (m.state == 'idle') return;
@@ -282,6 +282,11 @@
       b.y += b.vy;
       b.vy += 0.09;
       b.life--;
+    }
+    if (m.state == 'ready') {
+      // a small hop every second and a half, so it looks like it wants to be opened
+      const t = (m.wait += 1) % 36;
+      m.drop.y = 7 - (calm || t > 7 ? 0 : [1, 2, 3, 3, 2, 1, 0, 1][t]);
     }
     if (m.state != 'rolling') return;
     const u = (m.u += TICK);
@@ -329,9 +334,10 @@
       const k = Math.min(1, (u - m.dropAt) / 0.65),
         h = k < 0.45 ? 1 - (k / 0.45) ** 2 : k < 0.8 ? 0.3 * (1 - ((k - 0.625) / 0.175) ** 2) : 0;
       m.drop = { tier: m.note.tier, y: 7 - 20 * h };
-      if (u > m.dropAt + 1) {
-        m.state = 'open';
-        opened();
+      if (k == 1) {
+        m.state = 'ready';
+        m.wait = 0;
+        landed();
       }
     }
   }
@@ -1181,14 +1187,19 @@
     });
 
   // ---------- Going from screen to screen ----------
-  const locked = () => ['rolling', 'open'].includes(big.state);
+  // a waiting capsule can only be opened: the dictionary would give its note away
   const lock = () => {
-    for (const b of [$('lever'), $('toBook'), ...document.querySelectorAll('.xt')]) b.disabled = locked();
+    const busy = ['rolling', 'open'].includes(big.state),
+      ready = big.state == 'ready';
+    $('lever').disabled = busy;
+    $('lever').setAttribute('aria-label', ready ? 'Open the capsule' : 'Pull the lever');
+    for (const b of [$('toBook'), ...document.querySelectorAll('.xt')]) b.disabled = busy || ready;
   };
   function show(s) {
     big.state = 'idle';
     big.lever = 0;
     big.bits = [];
+    big.drop = big.hot = null;
     if (s == 'moods') seats = [];
     if (s == 'roll') {
       restReels();
@@ -1256,7 +1267,8 @@
   };
   const pad = (n) => String(n.no).padStart(3, '0');
   const start = () => {
-    if (locked()) return;
+    if (['rolling', 'open'].includes(big.state)) return;
+    if (big.state == 'ready') return opened();
     pull(big);
     lock();
     $('live').textContent = 'Rolling';
@@ -1322,7 +1334,12 @@
     buttons[pulled ? 0 : 1].focus({ preventScroll: true });
     if (pulled && n.tier == 'mythical') burst(veil, note);
   }
+  const landed = () => {
+    $('live').textContent = 'A capsule is waiting. Tap the machine to open it.';
+    lock();
+  };
   const opened = () => {
+    big.state = 'open';
     $('live').textContent = 'You got a note.';
     lock();
     showNote(prize, isNew ? 'new in your love dictionary' : 'already in your love dictionary', true);
