@@ -6,6 +6,18 @@ import { randomBytes } from "node:crypto";
 
 const local = process.argv.includes("--local");
 
+// Stop here if notes.js has a mistake, so a broken list never goes online.
+let mistakes;
+try {
+  mistakes = new Function(readFileSync("notes.js", "utf8") + readFileSync("join.js", "utf8") + ";return joinNotes(NOTES, MACHINES)")();
+} catch (e) {
+  mistakes = [`The file can't be read: ${e.message}. Look for a missing quote, comma or bracket.`];
+}
+if (mistakes.length) {
+  console.error("\nNothing was put online. Fix these in notes.js first:\n\n  " + mistakes.join("\n  ") + "\n");
+  process.exit(1);
+}
+
 // The keys are made once and then reused, so her link never changes.
 // Keep secrets.json: without it, the next deploy would make new links.
 if (!existsSync("secrets.json")) {
@@ -15,7 +27,7 @@ if (!existsSync("secrets.json")) {
 const { HER_KEY, TEST_KEY } = JSON.parse(readFileSync("secrets.json", "utf8"));
 
 mkdirSync("public", { recursive: true });
-for (const f of ["index.html", "notes.js", "sprites.js", "art.js", "game.js"]) copyFileSync(f, `public/${f}`);
+for (const f of ["index.html", "notes.js", "join.js", "sprites.js", "art.js", "game.js"]) copyFileSync(f, `public/${f}`);
 
 const show = base => console.log(`\nHer link (save this for her):\n  ${base}/${HER_KEY}/\n\nYour testing link (separate almanac):\n  ${base}/${TEST_KEY}/\n`);
 const wrangler = (args, env) => spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", ...args], { stdio: "inherit", env: { ...process.env, ...env } }).status ?? 1;

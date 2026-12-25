@@ -20,17 +20,35 @@
   };
 
   // ---------- Notes ----------
+  // Mistakes in notes.js only show on the computer the files are on, never on her site.
+  const complain = (mistakes) => {
+    console.warn('notes.js:\n' + mistakes.join('\n'));
+    if (location.protocol !== 'file:') return;
+    const box = document.createElement('pre');
+    box.id = 'mistakes';
+    box.textContent = 'Fix in notes.js (tap to hide)\n\n' + mistakes.join('\n');
+    box.style.cssText =
+      'position:fixed;inset:12px 12px auto;z-index:999;margin:0;padding:12px;max-height:50vh;overflow:auto;white-space:pre-wrap;background:#b3202a;color:#fff;font:14px/1.5 monospace';
+    box.onclick = () => box.remove();
+    document.body.append(box);
+  };
+  if (typeof MACHINES === 'undefined') {
+    complain(["The file can't be read. Look for a missing quote, comma or bracket in the last thing you changed."]);
+    throw new Error('notes.js did not load');
+  }
+  const mistakes = joinNotes(NOTES, MACHINES);
+  if (mistakes.length) complain(mistakes);
   // Turn the rows in notes.js into objects, leaving out the sameAs ones. X notes are numbered
   // last, so the almanac has no gaps while they are hidden. A machine with no notes of its own
   // (surprise me) draws from all the others.
-  const HOLDERS = MACHINES.filter((m) => m.notes.length);
+  const HOLDERS = MACHINES.filter((m) => m.rows.length);
   const everything = () => HOLDERS.flatMap((m) => m.live);
   for (const m of MACHINES) {
     if (!HOLDERS.includes(m)) {
       Object.defineProperty(m, 'live', { get: everything });
       continue;
     }
-    const rows = [...m.notes.filter((n) => !n[3]), ...m.notes.filter((n) => n[3] === X)];
+    const rows = [...m.rows.filter((n) => !n[3]), ...m.rows.filter((n) => n[3] === X)];
     const all = rows.map(([id, tier, text, x], i) => ({ id, tier, text, x: !!x, no: i + 1, m }));
     Object.defineProperty(m, 'live', { get: () => all.filter((n) => !n.x || saved.x) });
   }
