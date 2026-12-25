@@ -69,6 +69,9 @@ export default {
     const page = await env.ASSETS.fetch(new Request(`${url.origin}/${file}`, { headers: request.headers }));
     const out = new Response(page.body, page);
     for (const [k, v] of Object.entries(HEADERS)) out.headers.set(k, v);
-    return out;
+    if (file !== "") return out;
+    // Chat apps need full addresses for the link preview. They hold the key, so they are filled in here and not in index.html.
+    const full = { element: tag => { tag.setAttribute("content", new URL(tag.getAttribute("content"), url).href); } };
+    return new HTMLRewriter().on('meta[property="og:url"], meta[property="og:image"]', full).transform(out);
   },
 };
